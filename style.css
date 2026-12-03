@@ -382,6 +382,9 @@ body{font-variant-numeric:tabular-nums;font-feature-settings:"tnum";}
 .sheet.c2 .rs-t td{padding:5px 12px;font-size:14px;}.sheet.c2 .rs-t th{padding:7px 12px;}
 .sheet.c2 .rs-h{margin:15px 0 8px;font-size:18px;}.sheet.c2 .rs-sign{padding-top:20px;}.sheet.c2 .rs-title{margin-top:4px;}.sheet.c2 .rs-tags{margin-top:8px;}
 .sheet.c2 .rs-two .rs-t td{padding:5px 8px;}
+.sheet.c3 .rs-t td{padding:3px 10px;font-size:13px;}.sheet.c3 .rs-t th{padding:5px 10px;font-size:13px;}
+.sheet.c3 .rs-h{margin:11px 0 6px;font-size:17px;}.sheet.c3 .rs-sign{padding-top:14px;}.sheet.c3 .rs-foot{margin-top:10px;}
+.sheet.c3 .rs-two .rs-t td{padding:3px 5px;}.sheet.c3 .rs-two .rs-t th{padding:6px 3px;font-size:11.5px;}.sheet.c3 .rs-two .rs-t td.nm{font-size:13px;}.sheet.c3 .rs-two .rs-t td.nm{font-size:13.5px;}
 .sheet .rs-sub{font-size:13px;font-weight:800;color:#6B5640;margin:0 0 6px;}
 .sheet .rs-tags span{font-size:13px;}
 

@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '23';
+const VER = '24';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -173,19 +173,22 @@ function fitPage(html) {
   const sheet = host.querySelector('.sheet'), main = sheet.querySelector('.rs-main'); sheet.classList.add('a4');
   const sign = main.querySelector('.rs-sign');
   const over = () => { if (sign) sign.style.marginTop = '0'; const kids = [...main.children], last = kids[kids.length - 1], bottom = last.getBoundingClientRect().bottom + parseFloat(getComputedStyle(last).marginBottom), nat = bottom - main.getBoundingClientRect().top + parseFloat(getComputedStyle(main).paddingBottom); if (sign) sign.style.marginTop = ''; return nat > 1131 - 8; };
-  for (const lv of ['c1', 'c2']) { if (!over()) break; sheet.classList.add(lv); }
-  let guard = 80;
-  while (over() && guard--) {
+  const trimOne = () => {
     const pri = t => +(t.dataset.p ?? 1), cnt = t => [...t.tBodies[0].rows].filter(r => !r.classList.contains('more')).length;
+    // جداول data-p="0" بتفضل كاملة (أسماء العمال كلها) ومش بتتقص خالص
     const tbls = [...main.querySelectorAll('table.rs-t')].filter(t => pri(t) !== 0 && cnt(t) > (pri(t) === 2 ? 2 : 3));
-    if (!tbls.length) break;
+    if (!tbls.length) return false;
     const t = tbls.reduce((p, q) => (pri(q) > pri(p) || (pri(q) === pri(p) && cnt(q) > cnt(p))) ? q : p), tb = t.tBodies[0];
     let more = tb.querySelector('tr.more');
     if (!more) { more = document.createElement('tr'); more.className = 'more'; const td = document.createElement('td'); td.colSpan = t.tHead.rows[0].cells.length; td.className = 'mut'; td.style.textAlign = 'center'; more.appendChild(td); tb.appendChild(more); t.dataset.hid = '0'; }
     const data = [...tb.rows].filter(r => r !== more);
     data[data.length - 1].remove(); t.dataset.hid = String(+t.dataset.hid + 1);
     more.firstChild.textContent = 'و ' + t.dataset.hid + ' آخرين (الكل في تصدير Excel)';
-  }
+    return true;
+  };
+  for (const lv of ['c1', 'c2', 'c3']) { if (!over()) break; sheet.classList.add(lv); }
+  let guard = 200;
+  while (over() && guard-- && trimOne()) {}
   const out = sheet.outerHTML; host.remove(); return `<div class="fit">${out}</div>`;
 }
 const sheetFrame = o => fitPage(sheetFrameRaw(o));
@@ -915,8 +918,17 @@ function monthlyAttCard(data, month, label) {
   ev.sort((a, b) => a.a.s - b.a.s || a.r.name.localeCompare(b.r.name, 'ar'));
   const absentDays = sum.reduce((p, r) => p + r.absent, 0), perms = sum.reduce((p, r) => p + r.permissions, 0), leave = sum.reduce((p, r) => p + r.leave, 0);
   const det = a => [a.t === 'إذن' && a.x ? 'خروج ' + fmtExit(a.x) : '', a.r || ''].filter(Boolean).join(' · ') || '—';
-  const body = H('ملخص العمال خلال الشهر') + tbl([['العامل'], ['القسم', '24%'], ['غياب', '13%', 'n'], ['إذن', '13%', 'n'], ['إجازة', '14%', 'n']],
-      sum.map(r => tr([{ h: esc(r.name), c: 'nm' }, esc(r.section), { h: r.absent, c: r.absent >= 3 ? 'n hot' : 'n' }, { h: r.permissions, c: 'n' }, { h: r.leave, c: 'n' }])), 'لا توجد تسجيلات في الشهر ده', 1)
+  const num = (v, hot) => ({ h: v, c: hot ? 'n hot' : 'n' });
+  let sumHtml;
+  if (sum.length > 12) {
+    const half = Math.ceil(sum.length / 2), c2 = [['#', '9%', 'n'], ['العامل'], ['غياب', '12%', 'n'], ['إذن', '12%', 'n'], ['إجازة', '15%', 'n']];
+    const r2 = (r, i) => tr([{ h: i + 1, c: 'n' }, { h: esc(r.name), c: 'nm' }, num(r.absent, r.absent >= 3), num(r.permissions), num(r.leave)]);
+    sumHtml = `<div class="rs-two">${tbl(c2, sum.slice(0, half).map((r, i) => r2(r, i)), '—', 0)}${tbl(c2, sum.slice(half).map((r, i) => r2(r, i + half)), '—', 0)}</div>`;
+  } else {
+    sumHtml = tbl([['العامل'], ['القسم', '24%'], ['غياب', '13%', 'n'], ['إذن', '13%', 'n'], ['إجازة', '14%', 'n']],
+      sum.map(r => tr([{ h: esc(r.name), c: 'nm' }, esc(r.section), num(r.absent, r.absent >= 3), num(r.permissions), num(r.leave)])), 'لا توجد تسجيلات في الشهر ده', 0);
+  }
+  const body = H('ملخص العمال خلال الشهر') + sumHtml
     + H('التفاصيل بالترتيب الزمني') + tbl([['التاريخ', '17%'], ['العامل', '26%'], ['النوع', '14%'], ['السبب والتفاصيل']],
       ev.map(x => tr([shortDate(x.a.s), { h: esc(x.r.name), c: 'nm' }, esc(x.a.t), { h: esc(det(x.a)), c: 'mut' }])), 'لا توجد تسجيلات في الشهر ده', 2);
   return sheetFrame({ tone: absentDays ? 'warn' : 'ok', score: absentDays, unit: 'يوم غياب في الشهر', pill: sum.length ? sum.length + ' عامل له تسجيلات' : 'مفيش تسجيلات',
