@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '20';
+const VER = '23';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -377,7 +377,7 @@ function renderReports() {
   const all = stats(D.workers);
   const card = (title, sub, st, hue, icon, attr) => `<button class="rep tone-${toneOf(st.avg)}" ${attr} ><div class="ic">${icon}</div><div class="tx"><b>${esc(title)}</b><small>${sub}</small></div><div class="av2">${fmt(st.avg)}</div></button>`;
   const absToday = D.workers.filter(w => dayStatus(w, isoToSerial(att.iso)) === 'غياب').length;
-  el.innerHTML = `<div class="list"><button class="rep" data-pre="open"><div class="ic">${I.doc}</div><div class="tx"><b>تقرير ما قبل التقييم</b><small>غياب وأذونات وإجازات ومخالفات كل عامل خلال شهر تختاره</small></div></button>${card('تقرير قسم التجهيز كامل', `${all.n} عامل في كل الأقسام`, all, '#4F46E5', I.chart, 'data-r=""')}<button class="rep tone-${absToday ? 'bad' : 'ok'}" data-act="absrep"><div class="ic">${I.cal}</div><div class="tx"><b>تقرير الغياب للإدارة</b><small>غياب اليوم والإجمالي الشهري من الأكثر للأقل</small></div><div class="av2">${absToday}</div></button><button class="rep" data-act="pdf"><div class="ic">${I.doc}</div><div class="tx"><b>طباعة أو PDF للتقارير</b><small>كل العمال أو قسم أو حزمة الإدارة</small></div></button></div>
+  el.innerHTML = `<div class="list"><button class="rep" data-pre="open"><div class="ic">${I.doc}</div><div class="tx"><b>تقرير ما قبل التقييم</b><small>غياب وأذونات وإجازات ومخالفات كل عامل خلال شهر تختاره</small></div></button>${card('تقرير قسم التجهيز كامل', `${all.n} عامل في كل الأقسام`, all, '#4F46E5', I.chart, 'data-r=""')}<button class="rep tone-${absToday ? 'bad' : 'ok'}" data-act="absrep"><div class="ic">${I.cal}</div><div class="tx"><b>تقرير الغياب للإدارة</b><small>غياب اليوم والإجمالي الشهري من الأكثر للأقل</small></div><div class="av2">${absToday}</div></button><button class="rep" data-mr="att"><div class="ic">${I.cal}</div><div class="tx"><b>تقرير الغيابات والأذونات الشهري</b><small>غياب وأذونات وإجازات شهر تختاره لكل العمال، جاهز كصورة</small></div></button><button class="rep" data-mr="vio"><div class="ic">${I.flag}</div><div class="tx"><b>تقرير المخالفات الشهري</b><small>كل مخالفات شهر تختاره لكل العمال، جاهز كصورة</small></div></button><button class="rep" data-act="pdf"><div class="ic">${I.doc}</div><div class="tx"><b>طباعة أو PDF للتقارير</b><small>كل العمال أو قسم أو حزمة الإدارة</small></div></button></div>
     <div class="h2">تقارير الأقسام (كل قسم لوحده)</div>
     <div class="list">${D.sections.map((s, i) => { const l = D.workers.filter(w => w.section === s), st = stats(l); return card(s, `${st.n} عمال، ${st.dec.ok} مؤهل، ${st.dec.warn} متابعة`, st, HUES[i % HUES.length], I.doc, `data-r="${esc(s)}"`); }).join('')}</div>`;
 }
@@ -400,11 +400,11 @@ function preRows(data, month, section = '') {
   const [year, m] = month.split('-').map(Number);
   const from = isoToSerial(month + '-01'), to = Math.round(Date.UTC(year, m, 1) / 86400000) + 25569;
   const inside = x => x && Number.isFinite(x.s) && x.s >= from && x.s < to;
-  return (data.workers || []).filter(w => !section || w.section === section).map(w => {
+  return (data.workers || []).filter(w => !section || w.section === section).map((w, idx) => {
     const abs = (w.abs || []).filter(inside).slice().sort((a, b) => a.s - b.s);
     const vio = (w.vio || []).filter(inside).slice().sort((a, b) => a.s - b.s);
     const days = t => new Set(abs.filter(x => x.t === t).map(x => Math.floor(x.s))).size;
-    return { name: w.name, section: w.section, abs, vio, absent: days('غياب'), permissions: abs.filter(x => x.t === 'إذن').length, leave: days('إجازة'), violations: vio.length };
+    return { name: w.name, section: w.section, idx, abs, vio, absent: days('غياب'), permissions: abs.filter(x => x.t === 'إذن').length, leave: days('إجازة'), violations: vio.length };
   });
 }
 function preMonthLabel() {
@@ -858,6 +858,72 @@ function vioReportCard(iso) {
     ranks: [{ v: monthTotal, l: 'مخالفات الشهر' }, { v: monthPeople, l: 'عمال لهم مخالفات' }], tiles: [[list.length, 'مخالفات اليوم'], [people, 'عمال'], [Object.keys(types).length, 'أنواع'], [noAct, 'بدون إجراء']],
     title: 'تقرير المخالفات اليومي', name: fmtDate(s), tags: [D.workers.length + ' عامل'], body });
 }
+
+/* ---------------- التقارير الشهرية (صورة للإدارة) ---------------- */
+function monthKeyOf(s) { const p = ymd(s); return `${p.y}-${String(p.m).padStart(2, '0')}`; }
+function monthLabelOf(m) { const [y, mm] = m.split('-').map(Number); return `${MONTHS[mm - 1]} ${y}`; }
+function monthlyOptions() {
+  const opts = [];
+  const collect = (source, tag, data) => {
+    const months = new Set();
+    (data.workers || []).forEach(w => [...(w.abs || []), ...(w.vio || [])].forEach(x => { if (x && Number.isFinite(x.s)) months.add(monthKeyOf(x.s)); }));
+    if (!months.size) months.add(preDefaultMonth(data));
+    months.forEach(m => opts.push({ source, month: m, label: monthLabelOf(m) + ' · ' + tag }));
+  };
+  collect('current', 'الشهر الحالي', RAW);
+  (RAW.archive || []).forEach((a, i) => collect(String(i), 'محفوظ', a));
+  opts.sort((a, b) => b.month.localeCompare(a.month));
+  const prev = (() => { const [y, m] = todayISO().slice(0, 7).split('-').map(Number); return new Date(Date.UTC(y, m - 2, 1)).toISOString().slice(0, 7); })();
+  const di = opts.findIndex(o => o.month === prev), fi = di >= 0 ? di : opts.findIndex(o => o.source !== 'current');
+  if (fi > 0) opts.unshift(opts.splice(fi, 1)[0]);
+  return opts;
+}
+async function openMonthlyReport(kind) {
+  const opts = monthlyOptions(); if (!opts.length) return toast('مفيش بيانات متسجلة');
+  let pick = opts[0];
+  if (opts.length > 1) {
+    const v = await choose(kind === 'vio' ? 'تقرير المخالفات: اختار الشهر' : 'تقرير الغيابات والأذونات: اختار الشهر', opts.map(o => o.label));
+    if (v < 0) return; pick = opts[v];
+  }
+  const label = monthLabelOf(pick.month);
+  const open = () => {
+    const data = pick.source === 'current' ? RAW : RAW.archive[+pick.source];
+    const card = kind === 'vio' ? monthlyVioCard(data, pick.month, label) : monthlyAttCard(data, pick.month, label);
+    openPage(kind === 'vio' ? 'تقرير مخالفات ' + label : 'تقرير الغيابات والأذونات ' + label, card, (kind === 'vio' ? 'مخالفات ' : 'غياب وأذونات ') + label);
+  };
+  if (pick.source === 'current') open(); else withMonth(+pick.source, open);
+}
+function monthlyVioCard(data, month, label) {
+  const rows = preRows(data, month), list = [];
+  rows.forEach(r => r.vio.forEach(v => list.push({ r, v })));
+  list.sort((a, b) => a.v.s - b.v.s || a.r.name.localeCompare(b.r.name, 'ar'));
+  const people = new Set(list.map(x => x.r.idx)).size, clean = rows.length - people, noAct = list.filter(x => !x.v.action).length;
+  const types = {}; list.forEach(x => { const k = x.v.type || 'مخالفة'; types[k] = (types[k] || 0) + 1; });
+  const body = H('مخالفات الشهر') + tbl([['التاريخ', '17%'], ['العامل', '23%'], ['القسم', '16%'], ['المخالفة'], ['الإجراء', '18%']],
+      list.map(x => tr([shortDate(x.v.s), { h: esc(x.r.name), c: 'nm' }, esc(x.r.section), esc(x.v.type || 'مخالفة') + (x.v.detail ? ': ' + esc(x.v.detail) : ''), { h: esc(x.v.action || '—'), c: 'mut' }])), 'لا توجد مخالفات مسجلة في الشهر ده')
+    + (list.length ? H('حسب النوع') + tbl([['نوع المخالفة'], ['العدد', '18%', 'n']], Object.keys(types).map(k => tr([esc(k), { h: types[k], c: 'n' }])), '', 0) : '');
+  return sheetFrame({ tone: list.length ? 'bad' : 'ok', score: list.length, unit: 'مخالفة في الشهر', pill: list.length ? people + ' عامل' : 'مفيش مخالفات',
+    ranks: [{ v: rows.length, l: 'عدد العمال' }, { v: noAct, l: 'بدون إجراء' }],
+    tiles: [[list.length, 'مخالفة'], [people, 'عامل'], [Object.keys(types).length, 'أنواع'], [clean, 'بدون مخالفات']],
+    title: 'تقرير المخالفات الشهري', name: label, tags: [rows.length + ' عامل'], body });
+}
+function monthlyAttCard(data, month, label) {
+  const rows = preRows(data, month);
+  const sum = rows.filter(r => r.abs.length).sort((a, b) => b.absent - a.absent || b.permissions - a.permissions || a.name.localeCompare(b.name, 'ar'));
+  const ev = [];
+  rows.forEach(r => r.abs.forEach(a => ev.push({ r, a })));
+  ev.sort((a, b) => a.a.s - b.a.s || a.r.name.localeCompare(b.r.name, 'ar'));
+  const absentDays = sum.reduce((p, r) => p + r.absent, 0), perms = sum.reduce((p, r) => p + r.permissions, 0), leave = sum.reduce((p, r) => p + r.leave, 0);
+  const det = a => [a.t === 'إذن' && a.x ? 'خروج ' + fmtExit(a.x) : '', a.r || ''].filter(Boolean).join(' · ') || '—';
+  const body = H('ملخص العمال خلال الشهر') + tbl([['العامل'], ['القسم', '24%'], ['غياب', '13%', 'n'], ['إذن', '13%', 'n'], ['إجازة', '14%', 'n']],
+      sum.map(r => tr([{ h: esc(r.name), c: 'nm' }, esc(r.section), { h: r.absent, c: r.absent >= 3 ? 'n hot' : 'n' }, { h: r.permissions, c: 'n' }, { h: r.leave, c: 'n' }])), 'لا توجد تسجيلات في الشهر ده', 1)
+    + H('التفاصيل بالترتيب الزمني') + tbl([['التاريخ', '17%'], ['العامل', '26%'], ['النوع', '14%'], ['السبب والتفاصيل']],
+      ev.map(x => tr([shortDate(x.a.s), { h: esc(x.r.name), c: 'nm' }, esc(x.a.t), { h: esc(det(x.a)), c: 'mut' }])), 'لا توجد تسجيلات في الشهر ده', 2);
+  return sheetFrame({ tone: absentDays ? 'warn' : 'ok', score: absentDays, unit: 'يوم غياب في الشهر', pill: sum.length ? sum.length + ' عامل له تسجيلات' : 'مفيش تسجيلات',
+    ranks: [{ v: rows.length, l: 'عدد العمال' }, { v: sum.length, l: 'عمال لهم تسجيلات' }],
+    tiles: [[absentDays, 'يوم غياب'], [perms, 'إذن'], [leave, 'يوم إجازة'], [ev.length, 'تسجيل']],
+    title: 'تقرير الغيابات والأذونات الشهري', name: label, tags: [rows.length + ' عامل'], body });
+}
 async function checkFiles() {
   toast('بفحص الملفات...');
   const miss = [];
@@ -875,7 +941,7 @@ const deleteWorker = i => removeWorker(i, false);
 document.addEventListener('click', e => {
   const w2 = e.target.closest('[data-w2]');
   if (w2 && cur && cur.wid != null) { const k = w2.dataset.w2; return k === 'reeval' ? openEditor(cur.wid, 'reeval') : k === 'edit' ? openEditor(cur.wid) : deleteWorker(cur.wid); }
-  const t = e.target.closest('[data-aw],[data-vs],[data-dd],[data-vd],[data-at],[data-asec],[data-vsec],[data-act],[data-th],#vioGo');
+  const t = e.target.closest('[data-aw],[data-vs],[data-dd],[data-vd],[data-at],[data-asec],[data-vsec],[data-act],[data-th],[data-mr],#vioGo');
   if (!t || !D) return;
   const d = t.dataset;
   if (d.th) return setTheme(d.th);
@@ -896,6 +962,7 @@ document.addEventListener('click', e => {
   if (d.act === 'pdf') return printPick();
   if (d.act === 'arcrep') { const i = +d.i, m = RAW.archive[i].month; return openPage('تقرير ' + m, withMonth(i, () => reportCard(null)), 'تقرير القسم كله ' + m); }
   if (d.act === 'arcdel') { const i = +d.i; ask({ title: 'حذف شهر ' + RAW.archive[i].month, text: 'هيتحذف الشهر المحفوظ ده نهائيًا.', ok: 'حذف', danger: true }).then(ok => { if (ok) { logAct('حذف شهر محفوظ ' + RAW.archive[i].month); RAW.archive.splice(i, 1); commit('اتحذف الشهر'); } }); return; }
+  if (d.mr) return openMonthlyReport(d.mr);
   if (d.act === 'absrep') return openPage('تقرير الغياب', absReportCard(att.iso), `غياب ${fmtDate(isoToSerial(att.iso))}`);
   if (d.act === 'attrep') return openPage('تقرير الحضور', attReportCard(att.iso), `حضور ${fmtDate(isoToSerial(att.iso))}`);
   if (d.act === 'viorep') return openPage('تقرير المخالفات', vioReportCard(vst.iso), `مخالفات ${fmtDate(isoToSerial(vst.iso))}`);
