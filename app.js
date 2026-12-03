@@ -731,7 +731,7 @@ function renderAtt() {
     <div class="stick"><label class="search">${I.search}<input id="aq" placeholder="ابحث باسم العامل" aria-label="ابحث باسم العامل" value="${esc(att.q)}" autocomplete="off"></label>
     ${secChips('data-asec', att.sec)}</div><div class="list" id="attRows"></div>
     <button class="btn" data-act="attrep" style="width:100%;margin-top:14px">تقرير الحضور اليومي (صورة)</button>
-    <button class="btn ghost2" data-act="absrep" style="width:100%;margin-top:10px">تقرير الغياب للإدارة (اليوم والشهر)</button>`;
+    <button class="btn ghost2" data-act="absrep" style="width:100%;margin-top:10px">تقرير الغياب للإدارة (اليوم أو شهر أو من يوم لـ يوم)</button>`;
   fillAtt(); $('#aq').addEventListener('input', e => { att.q = e.target.value; fillAtt(); });
 }
 function fillAtt() {
@@ -966,20 +966,54 @@ function askRange() {
       else if (k === 'no' || e.target === d) { d.remove(); res(null); } });
   });
 }
-async function openDetReport() {
-  const m = await choose('تفاصيل الغياب بالترتيب الزمني', ['بالشهر', 'من يوم إلى يوم']); if (m < 0) return;
-  let fromS, toS, label, file;
+async function pickPeriod(title, extra) {
+  const opts = (extra ? [extra] : []).concat(['بالشهر', 'من يوم إلى يوم']), m0 = await choose(title, opts); if (m0 < 0) return null;
+  const m = m0 - (extra ? 1 : 0); if (m < 0) return { today: true };
   if (m === 1) {
-    const r = await askRange(); if (!r) return;
-    fromS = isoToSerial(r[0]); toS = isoToSerial(r[1]); label = r[0] === r[1] ? fmtDate(fromS) : `${fmtDate(fromS)} إلى ${fmtDate(toS)}`; file = `${r[0]} إلى ${r[1]}`;
-  } else {
-    const months = [...new Set(monthlyOptions().map(o => o.month))]; if (!months.length) return toast('مفيش بيانات متسجلة');
-    let mo = months[0];
-    if (months.length > 1) { const v = await choose('اختار الشهر', months.map(monthLabelOf)); if (v < 0) return; mo = months[v]; }
-    const [y, mm] = mo.split('-').map(Number);
-    fromS = isoToSerial(mo + '-01'); toS = Math.round(Date.UTC(y, mm, 1) / 86400000) + 25569 - 1; label = monthLabelOf(mo); file = mo;
+    const r = await askRange(); if (!r) return null;
+    const fromS = isoToSerial(r[0]), toS = isoToSerial(r[1]);
+    return { fromS, toS, label: r[0] === r[1] ? fmtDate(fromS) : `${fmtDate(fromS)} إلى ${fmtDate(toS)}`, file: `${r[0]} إلى ${r[1]}` };
   }
-  openPage('تفاصيل الغياب: ' + label, monthlyDetCard(fromS, toS, label), 'تفاصيل غياب ' + file);
+  const months = [...new Set(monthlyOptions().map(o => o.month))]; if (!months.length) { toast('مفيش بيانات متسجلة'); return null; }
+  let mo = months[0];
+  if (months.length > 1) { const v = await choose('اختار الشهر', months.map(monthLabelOf)); if (v < 0) return null; mo = months[v]; }
+  const [y, mm] = mo.split('-').map(Number);
+  return { fromS: isoToSerial(mo + '-01'), toS: Math.round(Date.UTC(y, mm, 1) / 86400000) + 25569 - 1, label: monthLabelOf(mo), file: mo };
+}
+async function openDetReport() {
+  const p = await pickPeriod('تفاصيل الغياب بالترتيب الزمني'); if (!p) return;
+  openPage('تفاصيل الغياب: ' + p.label, monthlyDetCard(p.fromS, p.toS, p.label), 'تفاصيل غياب ' + p.file);
+}
+async function openAbsReport() {
+  const p = await pickPeriod('تقرير الغياب للإدارة', 'اليوم المحدد + الشهر الحالي'); if (!p) return;
+  if (p.today) return openPage('تقرير الغياب', absReportCard(att.iso), `غياب ${fmtDate(isoToSerial(att.iso))}`);
+  openPage('تقرير الغياب: ' + p.label, absPeriodCard(p.fromS, p.toS, p.label), 'غياب ' + p.file);
+}
+function absPeriodCard(fromS, toS, label) {
+  const sets = [RAW].concat(RAW.archive || []), seen = new Set(), by = new Map(), names = new Set();
+  sets.forEach(data => (data.workers || []).forEach(w => { names.add(w.name); (w.abs || []).forEach(x => {
+    if (!x || !Number.isFinite(x.s) || x.s < fromS || x.s > toS) return;
+    const k = [w.name, x.s, x.t, x.r || '', x.x || ''].join('|'); if (seen.has(k)) return; seen.add(k);
+    const o = by.get(w.name) || { name: w.name, section: w.section || '', a: 0, p: 0, l: 0 }; by.set(w.name, o);
+    if (x.t === 'غياب') o.a++; else if (x.t === 'إذن') o.p++; else if (x.t === 'إجازة') o.l++;
+  }); }));
+  const total = names.size, list = [...by.values()].filter(o => o.a > 0).sort((x, y) => y.a - x.a || y.p - x.p || x.name.localeCompare(y.name, 'ar'));
+  const all = [...by.values()], sumA = all.reduce((p, o) => p + o.a, 0), sumP = all.reduce((p, o) => p + o.p, 0), sumL = all.reduce((p, o) => p + o.l, 0);
+  const hot = n => ({ h: n, c: n >= 3 ? 'n hot' : 'n' });
+  let tb;
+  if (list.length > 12) {
+    const half = Math.ceil(list.length / 2), cols = [['#', '14%', 'n'], ['العامل'], ['غياب', '22%', 'n']];
+    const mrow = (x, i) => tr([{ h: i + 1, c: 'n' }, { h: esc(x.name), c: 'nm' }, hot(x.a)]);
+    tb = `<div class="rs-two">${tbl(cols, list.slice(0, half).map((x, i) => mrow(x, i)), '', 0)}${tbl(cols, list.slice(half).map((x, i) => mrow(x, i + half)), '', 0)}</div>`;
+  } else {
+    tb = tbl([['#', '10%', 'n'], ['العامل'], ['القسم', '26%'], ['غياب', '11%', 'n'], ['إذن', '10%', 'n'], ['إجازة', '12%', 'n']],
+      list.map((x, i) => tr([{ h: i + 1, c: 'n' }, { h: esc(x.name), c: 'nm' }, esc(x.section), hot(x.a), { h: x.p, c: 'n' }, { h: x.l, c: 'n' }])), 'لا يوجد غياب مسجل في الفترة دي', 0);
+  }
+  const body = H('ترتيب الغياب في الفترة، من الأكثر للأقل') + tb;
+  return sheetFrame({ tone: sumA ? 'warn' : 'ok', score: sumA, unit: 'يوم غياب في الفترة', pill: list.length ? list.length + ' عامل غايب' : 'مفيش غياب',
+    ranks: [{ v: list.length, s: total + ' /', l: 'عمال لهم غياب' }, { v: sumP + sumL, l: 'إذن وإجازة' }],
+    tiles: [[sumA, 'يوم غياب'], [sumP, 'إذن'], [sumL, 'إجازة'], [total, 'عامل']],
+    title: 'تقرير الغياب للإدارة', name: label, tags: [total + ' عامل'], body });
 }
 async function checkFiles() {
   toast('بفحص الملفات...');
@@ -1021,7 +1055,7 @@ document.addEventListener('click', e => {
   if (d.act === 'arcdel') { const i = +d.i; ask({ title: 'حذف شهر ' + RAW.archive[i].month, text: 'هيتحذف الشهر المحفوظ ده نهائيًا.', ok: 'حذف', danger: true }).then(ok => { if (ok) { logAct('حذف شهر محفوظ ' + RAW.archive[i].month); RAW.archive.splice(i, 1); commit('اتحذف الشهر'); } }); return; }
   if (d.mr === 'det') return openDetReport();
   if (d.mr) return openMonthlyReport(d.mr);
-  if (d.act === 'absrep') return openPage('تقرير الغياب', absReportCard(att.iso), `غياب ${fmtDate(isoToSerial(att.iso))}`);
+  if (d.act === 'absrep') return openAbsReport();
   if (d.act === 'attrep') return openPage('تقرير الحضور', attReportCard(att.iso), `حضور ${fmtDate(isoToSerial(att.iso))}`);
   if (d.act === 'viorep') return openPage('تقرير المخالفات', vioReportCard(vst.iso), `مخالفات ${fmtDate(isoToSerial(vst.iso))}`);
 });
