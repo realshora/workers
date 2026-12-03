@@ -521,3 +521,4 @@ body.home-redesign:before{position:absolute;height:460px;opacity:1;background:ra
 .sheet .rs-t.perm td,.sheet .rs-t.perm th{font-size:15px;padding:9px 10px;white-space:nowrap;}
 .sheet .rs-t.perm td.nm{font-size:16px;font-weight:700;}
 .sheet .rs-t.perm td.mut{font-size:14px;}
+.sheet .rs-t.det td{padding:7px 8px;font-size:14px;line-height:1.4;}.sheet .rs-t.det th{padding:8px 8px;}.sheet .rs-t.det td.nm{font-size:14.5px;}.sheet .rs-t.det td.n{padding-left:4px;padding-right:4px;}
