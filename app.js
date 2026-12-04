@@ -578,8 +578,10 @@ function ask(o) {
 function save(raw) { try { localStorage.setItem(LS, JSON.stringify(raw)); } catch (e) { toast('مقدرتش أحفظ البيانات على الجهاز'); } }
 const now = () => new Date().toLocaleString('en-GB', { hour12: false }).slice(0, 17);
 const avgOfScores = sc => (sc && sc.length === 8 && sc.every(x => typeof x === 'number')) ? Math.round(sc.reduce((p, q) => p + q, 0) / 8 * 100 + 1e-7) / 100 : null;
+function curMonthRange() { const n = new Date(); const a = Math.round(Date.UTC(n.getFullYear(), n.getMonth(), 1) / 864e5) + 25569, b = Math.round(Date.UTC(n.getFullYear(), n.getMonth() + 1, 1) / 864e5) + 25569; return [a, b]; }
 function absFlagsOf(w) {
-  const days = [...new Set(w.abs.filter(x => x.t === 'غياب').map(x => x.s))].sort((x, y) => x - y);
+  const [mFrom, mTo] = curMonthRange();
+  const days = [...new Set(w.abs.filter(x => x.t === 'غياب' && x.s >= mFrom && x.s < mTo).map(x => x.s))].sort((x, y) => x - y);
   let best = 0, cur = 0, prev = null; days.forEach(s => { cur = prev != null && s - prev === 1 ? cur + 1 : 1; best = Math.max(best, cur); prev = s; });
   const f = []; if (best >= 3) f.push(best + ' أيام غياب متتالية');
   for (let i = 0; i + 2 < days.length; i++) if (days[i + 2] - days[i] <= 6) { f.push('3 غيابات في أسبوع واحد'); break; }
