@@ -483,11 +483,12 @@ function setTab(t) {
   state.tab = t;
   document.body.classList.toggle('home-redesign', t === 'list');
   try { applyTheme(localStorage.getItem('twh_theme') || 'dark'); } catch (e) {}
-  ['list','att','vio','rep','pre','data'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== t));
+  ['list','att','vio','rep','pre','data','eval'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== t));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t || (t === 'pre' && b.dataset.tab === 'rep')));
-  $('#title').textContent = { list:'عمال التجهيز', att:'الحضور والغياب', vio:'المخالفات', rep:'التقارير', pre:'ما قبل التقييم', data:'البيانات' }[t];
+  $('#title').textContent = { list:'عمال التجهيز', att:'الحضور والغياب', vio:'المخالفات', rep:'التقارير', pre:'ما قبل التقييم', data:'البيانات', eval:'التقييم' }[t];
   $('#fab').classList.toggle('hide', t !== 'list');
-  try { if (D) ({ att: renderAtt, vio: renderVio, list: renderList, rep: renderReports, pre: renderPre, data: renderData })[t](); } catch (e) { reportErr(e); } syncVioBar();
+  window.__TWH = { D, RAW };
+  try { if (D) ({ att: renderAtt, vio: renderVio, list: renderList, rep: renderReports, pre: renderPre, data: renderData, eval: () => window.__EVAL_RENDER && window.__EVAL_RENDER() })[t](); } catch (e) { reportErr(e); } syncVioBar();
   const vw = $('#v-' + t); vw.classList.remove('vin'); void vw.offsetWidth; vw.classList.add('vin');
   window.scrollTo(0, 0);
 }
@@ -691,7 +692,7 @@ $('#editor').addEventListener('click', e => {
   if (k === 'abs') { const d = $('#aDate').value; if (!d) return toast('اختار التاريخ الأول'); const s = isoToSerial(d); const add = o => { ed.w.abs = ed.w.abs.filter(x => x.s !== s); ed.w.abs.push(Object.assign({ s, t: v, r: $('#aReason').value.trim() }, o || {})); $('#aReason').value = ''; absList(); toast(`اتسجل ${v}`); };
     if (v === 'إذن') { askPerm(ed.w.name, { r: $('#aReason').value.trim() }).then(a => { if (a) add(a); }); return; } add(); return; }
   if (k === 'rmabs') { ed.w.abs = ed.w.abs.filter(x => x.s !== +t.dataset.n); return absList(); }
-  if (k === 'addvio') { const type = $('#vType').value.trim(), d = $('#vDate').value; if (!type || !d) return toast('اكتب نوع المخالفة والتاريخ'); ed.w.vio.push({ s: isoToSerial(d), type, detail: $('#vDet').value.trim(), action: $('#vAct').value.trim() }); ['vType','vDet','vAct'].forEach(id => $('#' + id).value = ''); vioList(); return toast('اتسجلت المخالفة'); }
+  if (k === 'addvio') { const type = $('#vType').value.trim(), d = $('#vDate').value; if (!type || !d) return toast('اكتب نوع المخالفة والتاريخ'); ed.w.vio.push({ s: isoToSerial(d), type, detail: $('#vDet').value.trim(), action: $('#vAct').value.trim() }); try { window.__EVAL_ASK && window.__EVAL_ASK(ed.w.name, ed.w.vio[ed.w.vio.length-1]); } catch (e) {} ['vType','vDet','vAct'].forEach(id => $('#' + id).value = ''); vioList(); return toast('اتسجلت المخالفة'); }
   if (k === 'rmvio') { ed.w.vio.splice(+t.dataset.n, 1); return vioList(); }
   if (k === 'save') {
     const name = ed.mode === 'reeval' ? ed.w.name : $('#eName').value.trim(), sec = ed.mode === 'reeval' ? ed.w.section : $('#eSec').value.trim();

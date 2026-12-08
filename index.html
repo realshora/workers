@@ -30,11 +30,13 @@ window.hardRefresh=async function(){try{var rs=await navigator.serviceWorker.get
   <section id="v-rep" class="hide"></section>
   <section id="v-pre" class="hide"></section>
   <section id="v-data" class="hide"></section>
+  <section id="v-eval" class="hide"></section>
 </main>
 <nav class="nav">
   <button data-tab="list" data-icon="users" class="on"><span>العمال</span></button>
   <button data-tab="att" data-icon="cal"><span>الحضور</span></button>
   <button data-tab="vio" data-icon="flag"><span>المخالفات</span></button>
+  <button data-tab="eval" data-icon="trophy"><span>التقييم</span></button>
   <button data-tab="rep" data-icon="doc"><span>التقارير</span></button>
 </nav>
 <div id="vioBar" class="hide"><button class="btn" id="vioGo"></button></div>
@@ -62,5 +64,6 @@ setTimeout(function(){if(!window.__booted)document.getElementById('fixbtn').clas
 <script src="html-to-image.js?v=25"></script>
 <script src="data.js?v=25"></script>
 <script src="app.js?v=25"></script>
+<script src="eval.js?v=1"></script>
 </body>
 </html>
