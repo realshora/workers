@@ -12,6 +12,15 @@ const NUM = ['1','2','3','4','5','6','7','8'];
 const ROLES = ['رص','اسطوانات','كراتين','كروشيه'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MK = { ok:'✔', warn:'~', bad:'✖', none:'غير محسوب' };
+const HINT = {
+  3:'بيتحسب فيه: غياب · تأخير · خروج بدون إذن',
+  0:'بيتحسب فيه: إعادة شغل · شكوى · إهمال في الشغل',
+  2:'بيتحسب فيه: غلط في المقاسات · سؤال متكرر',
+  4:'بيتحسب فيه: شغل بدون واقي · خطر · نظافة المكان',
+  5:'بيتحسب فيه: إتلاف خامة أو أداة · عطل بسبب الإهمال',
+  6:'بيتحسب فيه: عدم تنفيذ تعليمات · خلاف · تعطيل زميل',
+  7:'بيتحسب فيه: موقف أو فكرة إيجابية (لصالح العامل)'
+};
 const DEFMAP = [
   { c:3, kw:['تأخير','خروج','بدون إذن','بدون استئذان'] },
   { c:0, kw:['إعادة شغل','صنفين','إهمال','جودة','شكوى'] },
@@ -30,6 +39,7 @@ function store() {
   return s;
 }
 function put(s) { try { localStorage.setItem(LS2, JSON.stringify(s)); } catch (e) {} }
+
 const D = () => (window.__TWH && window.__TWH.D) || null;
 const serial = (y, m, d) => Math.round(Date.UTC(y, m - 1, d) / 86400000) + 25569;
 const fmtD = s => { const t = new Date(Math.round((s - 25569) * 86400000)); return t.getUTCDate() + ' ' + ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][t.getUTCMonth()]; };
@@ -55,12 +65,13 @@ function marks(w) {
   {
     const g = new Set(abs.filter(a => a.t === 'غياب').map(a => a.s)).size;
     const perm = abs.filter(a => a.t === 'إذن').length;
-    const late = vio.filter(v => /تأخير|خروج/.test(v.type || '')).length;
-    const vAbs = vio.filter(v => /بدون إذن|بدون استئذان/.test(v.type || '')).length;
+    const v3 = vio.filter(v => st.assign[vkey(w.name, v)] === 3);
+    const late = v3.filter(v => /تأخير|خروج/.test(v.type || '')).length;
+    const vAbs = v3.filter(v => /بدون إذن|بدون استئذان/.test(v.type || '')).length;
     let m = 'ok', why = 'مفيش غياب ولا تأخير';
     if (g >= 2 || late >= 4 || vAbs) { m = 'bad'; why = vAbs ? 'غياب بدون إذن' : (g >= 2 ? 'غياب ' + g + ' أيام' : 'تأخير ' + late + ' مرات'); }
     else if (g === 1 || late >= 1 || perm >= 2) { m = 'warn'; why = g === 1 ? 'غياب يوم' : (late ? 'تأخير ' + late : 'أذونات ' + perm); }
-    out[3] = { m, why, data: presentDays(w) + ' حضور من ' + monthDays() + ' · ' + perm + ' أذونات · ' + late + ' تأخير' };
+    out[3] = { m, why, data: presentDays(w) + ' حضور من ' + elapsedDays() + ' · ' + perm + ' أذونات · ' + late + ' تأخير' };
   }
   // 3..7 من المخالفات + الوقائع
   const rule = (ci, badAt) => {
@@ -77,11 +88,14 @@ function marks(w) {
   };
   // حماية: لو مفيش أي تسجيل للقسم كله في المعيار ده الشهر ده، يبقى «غير محسوب» مش ✔
   const deptHas = ci => {
-    const d = window.__TWH && window.__TWH.D;
+    const d = D();
     if (!d) return true;
-    const kws = { 0:['إعادة شغل','صنفين','إهمال','جودة','شكوى'], 2:['مقاس','مش عارف'],
-      4:['سلامة','واقي','نضافة','خطر'], 5:['خام','أداة','عطل','تالف','ضايع'], 6:['تعليمات','خلاف','مشاجرة','سلوك','تعطيل'] }[ci] || [];
-    return d.workers.some(x => (x.vio || []).some(v => { const a = st.assign[vkey(x.name, v)]; return a === ci || (a == null && hit((v.type||'')+' '+(v.detail||''), kws)); })) || st.incidents.some(i => i.c === ci);
+    // دليل المعيار: تسجيل في الشهر المختار ومعيار متحدد يدويًا بس
+    if (d.workers.some(x => (x.vio || []).some(v => inMonth(v.s) && st.assign[vkey(x.name, v)] === ci))) return true;
+    if (st.incidents.some(i => i.c === ci && inMonth(i.s))) return true;
+    // الالتزام ليه تسجيل مباشر: أي غياب/إذن/إجازة في الشهر المختار
+    if (ci === 3) return elapsedDays() > 0;   // الحضور بيتحسب من تقويم الشهر نفسه
+    return false;
   };
   rule(0, 3);
   rule(2, 3);
@@ -108,16 +122,32 @@ function critOf(name, v) {
   const a = st.assign[vkey(name, v)];
   return a != null ? { c: a, manual: true } : (sugOf(v) != null ? { c: sugOf(v), manual: false } : null);
 }
+
+/* ---------- صورة العامل: نفس الحقل الموجود في بيانات التطبيق ---------- */
+function avHTML(w) {
+  return w.photo ? `<div class="av ph"><img src="${esc(w.photo)}" alt=""></div>`
+                 : `<div class="av">${esc((w.name || '؟').slice(0, 2))}</div>`;
+}
+
 function monthDays() { const r = monthRange(); return r ? (r.to - r.from) : 30; }
+/* الأيام اللي عدت فعلًا في الشهر المختار: الشهر الحالي بيقف عند النهارده */
+function elapsedDays() {
+  const r = monthRange(); if (!r) return monthDays();
+  const n = new Date();
+  const today = serial(n.getFullYear(), n.getMonth() + 1, n.getDate());
+  if (today < r.from) return 0;
+  if (today >= r.to) return monthDays();
+  return today - r.from + 1;
+}
 function presentDays(w) {
   const abs = (w.abs || []).filter(a => inMonth(a.s));
   const g = new Set(abs.filter(a => a.t === 'غياب').map(a => a.s)).size;
   const lv = new Set(abs.filter(a => a.t === 'إجازة').map(a => a.s)).size;
-  return Math.max(0, monthDays() - g - lv);
+  return Math.max(0, elapsedDays() - g - lv);
 }
 function eligible(w) {
   const st = store(), present = presentDays(w);
-  return { ok: present >= (st.minDays || 20), present, wd: monthDays() };
+  return { ok: present >= (st.minDays || 20), present, wd: elapsedDays() };
 }
 function summary(w) {
   const st = store(), mk = marks(w);
@@ -135,6 +165,10 @@ const css = `<style>
 .mkrow:last-child{border-bottom:0}
 .mkrow .nm{flex:1;font-size:14px;font-weight:700}
 .mkrow .nm small{display:block;font-weight:500;color:var(--muted);font-size:11.5px;margin-top:2px}
+button.mkrow{width:100%;background:none;border:0;border-bottom:1px solid var(--line);font-family:inherit;color:inherit;text-align:right;cursor:pointer}
+button.mkrow:last-child{border-bottom:0}
+.mkrow .nm .hint{color:var(--gold);font-size:10.5px;margin-top:3px}
+.mkrow .plus{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--field);color:var(--muted)}
 .mkb{flex:none;min-width:52px;text-align:center;padding:6px 9px;border-radius:99px;font-weight:800;font-size:14px;background:var(--tb);color:var(--t)}
 .mkb.none{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:10.5px;min-width:66px}
 .strip{display:flex;gap:3px;margin-top:5px}
@@ -221,7 +255,7 @@ function renderList(el, d) {
   ${d.workers.map(w => { const s = summary(w);
     const strip = ORDER.map(i => `<i class="${s.mk[i].m==='none'?'':s.mk[i].m}"></i>`).join('');
     return `<button class="wrow" data-eval="open" data-id="${w.id}">
-      <div class="av">${esc((w.name || '؟').slice(0,2))}</div>
+      ${avHTML(w)}
       <div class="wmain"><b>${esc(w.name)}</b><small>${esc(w.section)}${st.roles[w.name] ? ' · ' + esc(st.roles[w.name]) : ''}</small>
         <div class="strip">${strip}</div></div>
       <div class="wscore ${s.ok===0?'na':''}">${s.ok} ✔</div>
@@ -236,7 +270,7 @@ function renderSheet(el, d) {
   <button class="btn ghost2" data-eval="back" style="margin-bottom:10px">→ رجوع للقايمة</button>
   <div class="card info" style="margin-bottom:10px">
     <div style="display:flex;align-items:center;gap:10px">
-      <div class="av">${esc((w.name||'؟').slice(0,2))}</div>
+      ${avHTML(w)}
       <div style="flex:1"><b style="font-size:16px">${esc(w.name)}</b>
         <div class="muted">${s.ok} ✔ · ${s.warn} ~ · ${s.bad} ✖ · ${s.none} غير محسوب</div></div>
       <div style="text-align:center"><b style="font-size:19px" dir="ltr">${s.ok} / ${s.counted}</b><div class="muted">محسوب</div></div>
@@ -254,9 +288,11 @@ function renderSheet(el, d) {
   ${s.un ? `<button class="btn" data-eval="review" style="width:100%;margin-bottom:8px">${s.un} مخالفة محتاجة تحديد المعيار</button>` : ''}
   <div class="card info" style="margin-bottom:10px;padding:6px 18px">
     ${ORDER.map(i => { const x = s.mk[i];
-      return `<div class="mkrow"><div class="nm">${esc(CRIT[i])}<small>${esc(x.why)} · ${esc(x.data||'')}</small>
+      return `<button class="mkrow" data-eval="incat" data-c="${i}"><div class="nm">${esc(CRIT[i])}
+        <small class="hint">${esc(HINT[i] || '')}</small>
+        <small>${esc(x.why)} · ${esc(x.data||'')}</small>
         ${(x.ev||[]).slice(0,3).map(e => `<div class="evline">• ${esc(e.t)} · ${fmtD(e.s)}</div>`).join('')}</div>
-        ${markBadge(x.m)}</div>`; }).join('')}
+        ${markBadge(x.m)}<span class="plus">+</span></button>`; }).join('')}
   </div>
   <button class="btn ghost2" data-eval="inc" style="width:100%">+ سجل واقعة (جودة · سلامة · مبادرة)</button>`;
 }
@@ -271,7 +307,18 @@ function renderRank(el, d) {
   const cmp = (a, b) => (b.s.ok - a.s.ok) || (a.s.bad - b.s.bad) || (presentDays(b.w) - presentDays(a.w));
   Object.keys(byRole).forEach(r => byRole[r].sort(cmp));
   const all = rows.slice().sort(cmp);
-  const best = all[0], worst = all[all.length - 1];
+  const best = all[0] || null, worst = all.length > 1 ? all[all.length - 1] : null;
+  if (!all.length) {
+    el.innerHTML = css + `
+    <button class="btn ghost2" data-eval="back" style="margin-bottom:10px">→ رجوع للقايمة</button>
+    <div class="card info" style="margin-bottom:10px">
+      <b style="font-size:16px">مفيش حد في الترتيب لسه</b>
+      <p style="margin:6px 0 0">الترتيب بيدخل فيه اللي وصل ${st.minDays || 20} يوم حضور في الشهر ده. النهارده اليوم ${elapsedDays()} من ${monthDays()}، فمحدش وصل لسه.</p>
+    </div>
+    ${out.length ? `<div class="card info"><div class="muted" style="font-weight:800;margin-bottom:6px">عمال لسه مبيترتبوش</div>
+      ${out.map(x => `<div class="muted" style="margin:3px 0">${esc(x.w.name)} · حضور ${x.s.el.present} من ${x.s.el.wd}</div>`).join('')}</div>` : ''}`;
+    return;
+  }
   el.innerHTML = css + `
   <button class="btn ghost2" data-eval="back" style="margin-bottom:10px">→ رجوع للقايمة</button>
   <div class="card info" style="margin-bottom:10px">
@@ -279,16 +326,17 @@ function renderRank(el, d) {
     <div style="font-size:20px;font-weight:800">${esc(best.w.name)}</div>
     <div class="muted">${best.s.ok} ✔ من ${best.s.counted}</div>
   </div>
+  <div class="muted" style="margin:0 4px 8px;font-size:11.5px;line-height:1.7">الترتيب بعدد ✔ من المعايير المحسوبة. اللي اتحسبله معايير أقل مش على نفس الأرضية — الرقم اللي على الشمال بيقول كام معيار محسوب من كام.</div>
   ${Object.keys(byRole).map(r => `<div class="muted" style="margin:12px 4px 6px;font-weight:800">${esc(r)} · ${byRole[r].length} عمال</div>
     ${byRole[r].map((x, n) => `<div class="wrow"><div class="wscore ${n?'':'hot'}" style="min-width:34px">${n+1}</div>
       <div class="wmain"><b>${esc(x.w.name)}</b><small>${x.s.ok} ✔ · ${x.s.warn} ~ · ${x.s.bad} ✖ · ${x.s.none} غير محسوب</small></div>
       <div class="wscore">${x.s.ok}/${x.s.counted}</div></div>`).join('')}`).join('')}
   ${out.length ? `<div class="muted" style="margin:12px 4px 0">مبيترتبوش (بيانات قليلة): ${out.map(x => esc(x.w.name)).join(' · ')}</div>` : ''}
-  <div class="card info" style="margin-top:12px;background:var(--bad-bg)">
+  ${worst ? `<div class="card info" style="margin-top:12px;background:var(--bad-bg)">
     <div class="muted">أضعف عامل · للاستخدام الداخلي</div>
     <b style="font-size:16px">${esc(worst.w.name)} · ${worst.s.ok} من ${worst.s.counted}</b>
     <p style="margin:4px 0 0">خطة تحسين 30 يوم. المعيار اللي معندوش دليل بيتكتب «غير محسوب» ومش بيتحسب ضده.</p>
-  </div>`;
+  </div>` : ''}`;
 }
 
 function renderReview(el, d) {
@@ -370,16 +418,8 @@ document.addEventListener('click', e => {
   else if (a === 'print') { printSheet(D().workers[view.id]); }
   else if (a === 'printall') { printAll(); }
   else if (a === 'closeprint') { const o = document.getElementById('evalPrint'); if (o) o.remove(); }
-  else if (a === 'inc') {
-    const w = D().workers[view.id];
-    const txt = prompt('الواقعة (مثال: إعادة شغل 40 كرتونة)');
-    if (!txt) return;
-    const ci = +(prompt('رقم المعيار: 1 جودة · 2 معرفة · 3 سلامة · 4 خامات · 5 مبادرة', '1') || 1);
-    const map = { 1:0, 2:2, 3:4, 4:5, 5:7 };
-    const st = store();
-    st.incidents.push({ name:w.name, c: map[ci] != null ? map[ci] : 0, s: serial(new Date().getFullYear(), new Date().getMonth()+1, new Date().getDate()), text: txt, pos: map[ci] === 7 });
-    put(st); render();
-  }
+  else if (a === 'inc') { incModal(D().workers[view.id], null); }
+  else if (a === 'incat') { incModal(D().workers[view.id], +b.dataset.c); }
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'evalFile' && e.target.files && e.target.files[0]) {
@@ -466,6 +506,52 @@ function printAll() {
 }
 window.__EVAL_PRINT = printSheet;
 window.__EVAL_PRINT_ALL = printAll;
+function incModal(w, ci) {
+  if (!w) return;
+  const today = new Date(), dstr = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  const old = document.getElementById('evalInc'); if (old) old.remove();
+  const box = document.createElement('div');
+  box.id = 'evalInc';
+  box.style.cssText = 'position:fixed;inset:0;background:rgba(4,8,14,.72);z-index:130;display:flex;align-items:flex-end;padding:14px';
+  box.innerHTML = `<div class="card" style="width:100%;padding:16px">
+    <b style="font-size:15px">تسجيل واقعة</b>
+    <div class="muted" style="margin:3px 0 10px">${esc(w.name)}</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px" id="incCrit">
+      ${ORDER.map(i => `<button class="btn ${i === ci ? '' : 'ghost2'}" data-ic="${i}" style="font-size:12px;padding:9px 4px">${esc(CRIT[i])}</button>`).join('')}
+    </div>
+    <input id="incTxt" placeholder="الواقعة (مثال: إعادة شغل 40 كرتونة)" style="width:100%;margin-top:10px;background:var(--field);border:1px solid var(--line);border-radius:12px;padding:11px;color:var(--ink);font-family:inherit;font-size:13px">
+    <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+      <label class="muted" style="font-size:12px">التاريخ</label>
+      <input id="incDate" type="date" value="${dstr}" style="background:var(--field);border:1px solid var(--line);border-radius:10px;padding:7px 10px;color:var(--ink);font-family:inherit;font-size:12.5px">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn" data-ic="save" style="flex:1">حفظ</button>
+      <button class="btn ghost2" data-ic="close" style="flex:1">إلغاء</button>
+    </div>
+  </div>`;
+  document.body.appendChild(box);
+  let cur = ci;
+  box.addEventListener('click', ev => {
+    const t = ev.target.closest('[data-ic]'); if (!t) return;
+    const v = t.dataset.ic;
+    if (v === 'close') { box.remove(); return; }
+    if (v === 'save') {
+      const txt = (document.getElementById('incTxt').value || '').trim();
+      const dv = document.getElementById('incDate').value;
+      if (!txt) { toast2('اكتب الواقعة الأول'); return; }
+      if (cur == null) { toast2('اختار المعيار'); return; }
+      const p = (dv || '').split('-');
+      const st = store();
+      st.incidents.push({ name: w.name, c: cur, s: serial(+p[0], +p[1], +p[2]), text: txt, pos: cur === 7 });
+      put(st); box.remove(); render(); toast2('اتسجلت الواقعة');
+      return;
+    }
+    cur = +v;
+    box.querySelectorAll('#incCrit .btn').forEach(b2 => b2.classList.toggle('ghost2', +b2.dataset.ic !== cur));
+  });
+  const inp = document.getElementById('incTxt'); if (inp) setTimeout(() => inp.focus(), 120);
+}
+window.__EVAL_INC = incModal;
 window.__EVAL_RENDER = render;
 /* يتنادى من شاشة المخالفات في التطبيق بعد تسجيل مخالفة */
 window.__EVAL_ASK = (name, v) => {
@@ -497,8 +583,9 @@ window.__EVAL_ASK = (name, v) => {
   setTimeout(() => {
     const h = (location.hash || '').replace('#', '');
     if (!h.startsWith('eval')) return;
-    const b = document.querySelector('.nav button[data-tab="eval"]');
-    if (b) b.click();
+    const clickEval = () => { const b = document.querySelector('.nav button[data-tab="eval"]'); if (b) b.click(); };
+    clickEval();
+    [800, 1600, 2600].forEach(t => setTimeout(() => { const ti = document.getElementById('title'); if (ti && ti.textContent !== 'التقييم') clickEval(); }, t));
     const p = h.split('/');
     setTimeout(() => {
       if (p[1] === 'rank' && window.__EVAL) { window.__EVAL.go('rank'); }
@@ -508,6 +595,7 @@ window.__EVAL_ASK = (name, v) => {
       if (p[1] === 'sheet' && window.__EVAL) { window.__EVAL.go('sheet', +p[2]); }
       if (p[1] === 'print' && window.__EVAL_PRINT && window.__TWH) { window.__EVAL_PRINT(window.__TWH.D.workers[+p[2]]); }
       if (p[1] === 'printall' && window.__EVAL_PRINT_ALL) { window.__EVAL_PRINT_ALL(); }
+      if (p[1] === 'inc' && window.__EVAL_INC && window.__TWH) { window.__EVAL_INC(window.__TWH.D.workers[+p[2]], +p[3]); }
       const sp = document.getElementById('splash'); if (sp) sp.remove();
       const v = document.getElementById('v-eval'); if (v) { v.classList.remove('vin'); v.style.opacity = 1; }
       window.scrollTo(0, 0);
