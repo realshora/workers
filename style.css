@@ -630,7 +630,7 @@ body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .hc-person:not(.selected) small{margin:0;font-size:13.5px;font-weight:700;max-width:150px;line-height:1.15}
 .hc-person.is-above{align-content:end;padding-bottom:14px}
 .hc-person.is-below{align-content:start;padding-top:14px}
-.hc-hint{margin-top:4px}
+.hc-hint{margin-top:10px}
 @media(min-width:700px){.hc-stage{height:396px}.hc-person{top:80px}}
 @media(max-width:360px){.hc-stage{height:344px}.hc-person{width:220px;height:204px;left:calc(50% - 110px);top:64px}.hc-portrait,.hc-initials{width:112px;height:112px}.hc-initials{font-size:38px}.hc-person:not(.selected) .hc-portrait,.hc-person:not(.selected) .hc-initials{width:36px;height:36px;font-size:14px}.hc-person:not(.selected) small{font-size:12.5px;max-width:130px}}
 /* زرار إضافة عامل جوه المحتوى بدل الزرار العائم */
@@ -708,3 +708,32 @@ body[data-tabdir=prev] .vin{animation:tabPrev .34s cubic-bezier(.22,.7,.2,1) bot
 /* v31b: لمس صح للكروت والشريط */
 .hc-stage{touch-action:none!important}
 main.wrap{touch-action:pan-y}
+
+/* ===== v32: الدايرة بتملى الشاشة، من غير كارت، والتفاصيل في شاشة لوحدها ===== */
+.home-redesign .hc-stage{height:562px;margin:4px -18px 0;perspective:none;mask-image:none;-webkit-mask-image:none;overflow:hidden}
+.hc-person{width:100%;height:409px;left:0;top:74px;padding:0;background:none!important;border:0!important;border-radius:0;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;justify-content:flex-start;transform-origin:50% 0}
+.hc-person.selected{background:none!important;border:0!important;box-shadow:none!important}
+[data-theme=dark] .hc-person.selected{background:none!important;border:0!important;box-shadow:none!important}
+.hc-person .hc-portrait,.hc-person .hc-initials{width:min(342px,calc(100vw - 48px));height:min(342px,calc(100vw - 48px));border:0;font-size:96px}
+.hc-person small{margin-top:13px;font-size:20px;line-height:27px;max-width:330px}
+.hc-person .hc-score{margin-top:4px;font-size:15px;line-height:20px;padding:0;background:none;color:var(--gold);min-height:0}
+.hc-person:not(.selected){display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hc-person:not(.selected) .hc-portrait,.hc-person:not(.selected) .hc-initials{width:40px;height:40px;font-size:15px;border:0}
+.hc-person:not(.selected) small{margin-top:4px;font-size:13.5px;line-height:18px;max-width:200px}
+.hc-person:not(.selected) .hc-score{display:none}
+.hc-person.is-above{justify-content:flex-end;padding-bottom:0;transform-origin:50% 100%}
+.hc-person.is-below{justify-content:flex-start;padding-top:0;transform-origin:50% 0}
+.home-redesign .hc-hint{margin:9px 0 12px;font-size:11.5px}
+/* شاشة ملف العامل */
+.wpage{position:fixed;inset:0;z-index:55;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column}
+.wpage.hide{display:none}
+.wp-bar{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:14px 18px 10px;background:var(--bg);z-index:2;border-bottom:1px solid var(--line)}
+.wp-back{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--surf);border:1px solid var(--line);color:var(--ink);flex:none}
+.wp-back svg{width:20px;height:20px}
+.wp-bar h2{margin:0;font-size:17px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wp-body{padding:6px 18px 40px;max-width:640px;margin:0 auto;width:100%}
+body.wpage-open{overflow:hidden}
+@keyframes wpIn{from{opacity:.35;transform:translateY(26px)}to{opacity:1;transform:none}}
+.wpage:not(.hide){animation:wpIn .34s cubic-bezier(.2,.9,.25,1) both}
+@media(prefers-reduced-motion:reduce){.wpage:not(.hide){animation:none}}

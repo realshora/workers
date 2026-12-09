@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '31';
+const VER = '32';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -274,8 +274,7 @@ function initialsOf(w) { return w.name.trim().split(/\s+/).slice(0, 2).map(x => 
 function homeShell(st) {
   return `<div class="hc-summary"><span>${D.workers.length} عامل</span><span>${st.dec.ok} مؤهل ويكمل</span><span>متوسط التقييم <bdi>${fmt(st.avg)}</bdi></span></div>
   <div class="hc-stage" role="group" aria-label="اختيار العامل بالسحب لأعلى أو لأسفل" tabindex="0"></div>
-  <div class="hc-hint"><span>↑</span> اسحب لأعلى أو لأسفل لاختيار عامل <span>↓</span></div>
-  <div id="hc-details" aria-live="polite" aria-atomic="true"></div>`;
+  <div class="hc-hint"><span>↑</span> اسحب للاختيار · اضغط للتفاصيل <span>↓</span></div>`;
 }
 function homeDetails(w) {
   const month = preDefaultMonth(RAW), from = isoToSerial(month + '-01');
@@ -297,7 +296,7 @@ function homeDetails(w) {
 function mountHomeCarousel(list) {
   const stage = document.querySelector('.hc-stage'); if (!stage) return;
   homeCarousel = null;
-  if (!list.length) { stage.innerHTML = '<p class="hc-no-results">مفيش عمال مطابقين للبحث</p>'; $('#hc-details').innerHTML = ''; $('.hc-hint').classList.add('hide'); return; }
+  if (!list.length) { stage.innerHTML = '<p class="hc-no-results">مفيش عمال مطابقين للبحث</p>'; $('.hc-hint').classList.add('hide'); return; }
   $('.hc-hint').classList.remove('hide');
   let selected = Math.max(0, list.findIndex(w => w.id === homeSelected));
   let start = null, offset = 0, dragged = false;
@@ -305,7 +304,7 @@ function mountHomeCarousel(list) {
   const buttons = [...stage.querySelectorAll('.hc-person')];
   function layout(dy = 0, immediate = false) {
     const cardH = buttons[0] ? buttons[0].offsetHeight : 224;
-    const step = cardH - 8;
+    const step = cardH + 8;
     buttons.forEach((b, i) => {
       let d = i - selected; if (d > list.length / 2) d -= list.length; if (d < -list.length / 2) d += list.length;
       const pos = d - dy / step;
@@ -314,7 +313,7 @@ function mountHomeCarousel(list) {
       const scale = 1 - Math.min(distance, 2) * .09;
       b.style.transition = immediate ? 'none' : '';
       b.style.transform = `translate3d(0,${d * step + dy}px,0) scale(${scale})`;
-      b.style.opacity = visible ? Math.max(.1, 1 - distance * .45) : 0;
+      b.style.opacity = visible ? Math.max(.1, 1 - distance * .25) : 0;
       b.style.visibility = visible ? 'visible' : 'hidden'; b.style.zIndex = 10 - Math.min(9, Math.round(Math.abs(d)));
       b.style.pointerEvents = visible ? '' : 'none'; b.classList.toggle('selected', i === selected);
       b.setAttribute('aria-pressed', String(i === selected)); b.tabIndex = i === selected ? 0 : -1;
@@ -322,13 +321,10 @@ function mountHomeCarousel(list) {
   }
   function choose(index, immediate = false) {
     selected = (index + list.length) % list.length; homeSelected = list[selected].id;
-    layout(0, immediate); $('#hc-details').innerHTML = homeDetails(list[selected]);
-    if (!immediate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      document.querySelectorAll('.hc-profile,.hc-metrics,.hc-days,.hc-note').forEach((node, i) => node.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 500 + i * 35, easing: 'cubic-bezier(.22,.7,.2,1)' }));
-    }
+    layout(0, immediate);
   }
   buttons.forEach((b, i) => {
-    b.addEventListener('click', () => { if (!dragged) choose(i); });
+    b.addEventListener('click', () => { if (dragged) return; if (i === selected) openWorkerPage(list[i].id); else choose(i); });
     const img = b.querySelector('img'); if (img) img.addEventListener('error', () => { img.hidden = true; b.querySelector('.hc-initials').hidden = false; });
   });
   stage.onpointerdown = e => { if (e.button !== 0) return; start = e.clientY; offset = 0; dragged = false; stage.classList.add('dragging'); };
@@ -346,6 +342,19 @@ function mountHomeCarousel(list) {
 }
 window.addEventListener('resize', () => { if (homeCarousel && homeCarousel.stage.isConnected) homeCarousel.layout(0, true); });
 
+/* v32: شاشة ملف العامل لوحدها */
+function openWorkerPage(id) {
+  const w = D && D.workers.find(x => x.id === id); if (!w) return;
+  const wp = $('#wpage'); if (!wp) return;
+  $('#wpTitle').textContent = w.name;
+  $('#wpBody').innerHTML = homeDetails(w).replace(/<button class="hc-open"[\s\S]*?<\/button>/, '') + '<div class="verline">الإصدار ' + VER + '</div>';
+  wp.classList.remove('hide'); document.body.classList.add('wpage-open'); wp.scrollTop = 0;
+}
+function closeWorkerPage() {
+  const wp = $('#wpage'); if (wp) wp.classList.add('hide');
+  document.body.classList.remove('wpage-open');
+}
+
 /* ---------------- الشاشات الرئيسية ---------------- */
 const emptyState = () => `<div class="card empty"><div class="big">${I.users}</div><h2>لسه مفيش عمال</h2><p>ابدأ بإضافة أول عامل، أو ارفع ملف الإكسل أو نسخة احتياطية سبق حفظتها.</p><div class="row2" style="justify-content:center"><button class="btn" data-act="add">إضافة عامل</button><button class="btn ghost2" data-act="import">رفع ملف Excel</button></div></div>`;
 
@@ -361,7 +370,7 @@ function renderList() {
     <label>القرار<select id="decSel" aria-label="فلتر القرار">${[['', 'الكل'], ['ok', 'مؤهل ويكمل'], ['warn', 'يكمل مع متابعة'], ['bad', 'تدريب وإعادة تقييم'], ['none', 'لم يُقيَّم']].map(x => `<option value="${x[0]}" ${state.dec === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>
     <div class="list" id="wl"></div>
     <button class="addw" data-act="add"><span class="plus">+</span>إضافة عامل</button>
-    <div class="verline">الإصدار 31</div>`;
+    <div class="verline">الإصدار 32</div>`;
   fillWL(wlList());
   $('#q').addEventListener('input', e => { state.q = e.target.value; fillWL(wlList()); });
   $('#sortSel').addEventListener('change', e => { state.sort = e.target.value; fillWL(wlList()); });
@@ -1185,7 +1194,7 @@ $('#zoomBtn').addEventListener('click', () => { zoomed = !zoomed; fitSheet(); to
 $('#editBtn').addEventListener('click', () => { if (cur && cur.wid != null) openEditor(cur.wid); });
 $('#editBtn').innerHTML = I.edit;
 $('#bSave').addEventListener('click', doSave); $('#bWa').addEventListener('click', doShare); $('#bCopy').addEventListener('click', doCopy);
-$('#back').innerHTML = I.back; $('.gear').insertAdjacentHTML('afterbegin', I.gear); $('#zoomBtn').innerHTML = I.zoom + '<span>تكبير</span>'; $('#vioGo').textContent = '';
+$('#back').innerHTML = I.back; if ($('#wpBack')) { $('#wpBack').innerHTML = I.back; $('#wpBack').addEventListener('click', closeWorkerPage); } $('.gear').insertAdjacentHTML('afterbegin', I.gear); $('#zoomBtn').innerHTML = I.zoom + '<span>تكبير</span>'; $('#vioGo').textContent = '';
 $('#bSave').insertAdjacentHTML('afterbegin', I.dl); $('#bWa').insertAdjacentHTML('afterbegin', I.wa); $('#bCopy').insertAdjacentHTML('afterbegin', I.copy);
 document.querySelectorAll('.nav button').forEach(b => b.insertAdjacentHTML('afterbegin', I[b.dataset.icon]));
 
