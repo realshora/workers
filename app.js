@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '32';
+const VER = '33';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -370,7 +370,7 @@ function renderList() {
     <label>القرار<select id="decSel" aria-label="فلتر القرار">${[['', 'الكل'], ['ok', 'مؤهل ويكمل'], ['warn', 'يكمل مع متابعة'], ['bad', 'تدريب وإعادة تقييم'], ['none', 'لم يُقيَّم']].map(x => `<option value="${x[0]}" ${state.dec === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>
     <div class="list" id="wl"></div>
     <button class="addw" data-act="add"><span class="plus">+</span>إضافة عامل</button>
-    <div class="verline">الإصدار 32</div>`;
+    <div class="verline">الإصدار 33</div>`;
   fillWL(wlList());
   $('#q').addEventListener('input', e => { state.q = e.target.value; fillWL(wlList()); });
   $('#sortSel').addEventListener('change', e => { state.sort = e.target.value; fillWL(wlList()); });
@@ -695,9 +695,20 @@ function absList() {
 function vioList() {
   $('#vioList').innerHTML = ed.w.vio.map((v, n) => `<div class="ve"><div><b>${esc(v.type)}</b><br><small>${fmtDate(v.s)}${v.action ? '، ' + esc(v.action) : ''}</small>${v.detail ? `<p>${esc(v.detail)}</p>` : ''}</div><button data-e="rmvio" data-n="${n}">×</button></div>`).join('');
 }
-function shrink(file, size = 260) {
+function shrink(file, size = 600) {
+  /* v33: الصورة كانت بتتحفظ 260px فبتتكبّر وتبان مبكسلة على الدايرة الكبيرة.
+     بقت 600px WebP (وأقل لو الأصل أصغر) — نفس حقل photo، نفس السكيما. */
   return new Promise((res, rej) => { const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => { const s = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(img, (img.width - s) / 2, 0, s, s, 0, 0, size, size); URL.revokeObjectURL(u); res(c.toDataURL(file.type === 'image/png' || file.type === 'image/webp' ? 'image/png' : 'image/jpeg', .88)); };
+    img.onload = () => {
+      const s = Math.min(img.width, img.height), out = Math.min(size, s);
+      const c = document.createElement('canvas'); c.width = c.height = out;
+      const ctx = c.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, (img.width - s) / 2, 0, s, s, 0, 0, out, out);
+      URL.revokeObjectURL(u);
+      let d = c.toDataURL('image/webp', .9);
+      if (d.indexOf('data:image/webp') !== 0) d = c.toDataURL('image/jpeg', .9);
+      res(d);
+    };
     img.onerror = rej; img.src = u; });
 }
 $('#editor').addEventListener('change', async e => {
@@ -1238,6 +1249,7 @@ let wbtns = [], wDragging = false, wStartY = null, wLastDy = 0, wMoved = false;
 function wheelTab(){ return state.tab === 'pre' ? 'rep' : (WHEEL.indexOf(state.tab) >= 0 ? state.tab : 'list'); }
 function wheelLayout(extra){
   if (!wbtns.length) return;
+  if (document.querySelector('.nav').classList.contains('show')) return;
   const act = WHEEL.indexOf(wheelTab());
   wbtns.forEach(b => {
     const i = WHEEL.indexOf(b.dataset.tab);
@@ -1252,12 +1264,27 @@ function stepWheel(dir){
   const n = WHEEL.length;
   setTab(WHEEL[((base + dir) % n + n) % n]);
 }
-function showWheel(){ const n = document.querySelector('.nav'); if (n) n.classList.add('show'); }
-function hideWheel(){ const n = document.querySelector('.nav'); if (n) n.classList.remove('show'); }
+function showWheel(){ const n = document.querySelector('.nav'); if (!n) return; n.classList.add('show'); wbtns.forEach(b => { b.style.transform = ''; b.style.opacity = ''; b.classList.toggle('on', b.dataset.tab === wheelTab()); }); }
+function hideWheel(){ const n = document.querySelector('.nav'); if (!n) return; n.classList.remove('show'); wheelLayout(0); }
 (function initWheel(){
   const nav = document.querySelector('.nav'); if (!nav) return;
   wbtns = Array.prototype.slice.call(nav.querySelectorAll('button'));
   wheelLayout(0);
+  /* v33: البكرة ليها لسان ثابت — دوس عليه تفتح، دوس بره تقفل، اسحب لف */
+  nav.addEventListener('click', e => {
+    if (wMoved) { wMoved = false; return; }
+    if (e.target.closest('button[data-tab]')) { setTimeout(hideWheel, 220); return; }
+    if (nav.classList.contains('show')) hideWheel(); else showWheel();
+  });
+  document.addEventListener('pointerdown', e => { if (nav.classList.contains('show') && !nav.contains(e.target)) hideWheel(); }, { passive: true });
+  nav.addEventListener('pointerdown', e => { if (nav.classList.contains('show')) return; wStartY = e.clientY; wMoved = false; wLastDy = 0; nav.classList.add('dragging'); try { nav.setPointerCapture(e.pointerId); } catch (x) {} }, { passive: true });
+  nav.addEventListener('pointermove', e => { if (wStartY == null) return; wLastDy = e.clientY - wStartY; if (Math.abs(wLastDy) > 7) wMoved = true; wheelLayout(-wLastDy * 1.15); }, { passive: true });
+  const wEnd = () => {
+    if (wStartY == null) return; const dy = wLastDy; wStartY = null; nav.classList.remove('dragging');
+    if (Math.abs(dy) > 34) { stepWheel(dy < 0 ? 1 : -1); setTimeout(hideWheel, 460); } else wheelLayout(0);
+  };
+  nav.addEventListener('pointerup', wEnd, { passive: true });
+  nav.addEventListener('pointercancel', () => { wStartY = null; wMoved = false; nav.classList.remove('dragging'); wheelLayout(0); }, { passive: true });
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
