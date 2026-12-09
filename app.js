@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '25';
+const VER = '29';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -26,7 +26,7 @@ const I = {
   edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   cal:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="3.5"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg>',
   flag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 5h12l-2.5 4L17 13H5"/></svg>',
-  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>',
+  gear:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg>',
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   zoom:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2M11 8.5v5M8.5 11h5"/></svg>',
   del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 5H9l-6 7 6 7h11a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z"/><path d="M16 9.5l-5 5M11 9.5l5 5"/></svg>',
@@ -301,10 +301,10 @@ function mountHomeCarousel(list) {
   $('.hc-hint').classList.remove('hide');
   let selected = Math.max(0, list.findIndex(w => w.id === homeSelected));
   let start = null, offset = 0, dragged = false;
-  stage.innerHTML = list.map(w => `<button class="hc-person" aria-label="اختيار ${esc(w.name)}"><span class="hc-initials" ${w.photo ? 'hidden' : ''}>${esc(initialsOf(w))}</span>${w.photo ? `<img class="hc-portrait" src="${esc(w.photo)}" alt="${esc(w.name)}" draggable="false">` : ''}<small>${esc(w.name.split(/\s+/)[0])}</small></button>`).join('');
+  stage.innerHTML = list.map(w => `<button class="hc-person" aria-label="اختيار ${esc(w.name)}"><span class="hc-initials" ${w.photo ? 'hidden' : ''}>${esc(initialsOf(w))}</span>${w.photo ? `<img class="hc-portrait" src="${esc(w.photo)}" alt="${esc(w.name)}" draggable="false">` : ''}<small>${esc(w.name)}</small><em class="hc-score">${fmt(w.avg)}</em></button>`).join('');
   const buttons = [...stage.querySelectorAll('.hc-person')];
   function layout(dx = 0, immediate = false) {
-    const step = Math.min(96, stage.clientWidth / 4.05);
+    const step = Math.min(126, stage.clientWidth / 3.15);
     buttons.forEach((b, i) => {
       let d = i - selected; if (d > list.length / 2) d -= list.length; if (d < -list.length / 2) d += list.length;
       const distance = Math.abs(d - dx / step), visible = distance < 3;
@@ -464,7 +464,7 @@ document.addEventListener('click', e => {
 function renderData() {
   const el = $('#v-data');
   if (!D) { el.innerHTML = emptyState(); return; }
-  const tm = localStorage.getItem('twh_theme') || 'dark', hasPin = !!localStorage.getItem('twh_pin');
+  const tm = localStorage.getItem('twh_theme') || 'light', hasPin = !!localStorage.getItem('twh_pin');
   const arcHtml = (D.archive || []).length ? `<div class="card info"><h3>الشهور السابقة</h3><p>كل شهر بتبدأ شهر جديد، الشهر القديم بيتحفظ هنا، وبيظهر تطور تقييم كل عامل في ملفه.</p>${D.archive.map((m, i) => `<div class="arc"><b>${esc(m.month)}</b><div class="row2"><button class="btn ghost2 sm" data-act="arcrep" data-i="${i}">تقرير القسم كله</button><button class="btn danger sm" data-act="arcdel" data-i="${i}">حذف</button></div></div>`).join('')}</div>` : '';
   const pinHtml = `<div class="card info"><h3>قفل التطبيق</h3><p>${hasPin ? 'القفل شغال: التطبيق بيطلب الرقم السري عند الفتح وبعد ما تسيبه دقيقتين.' : 'اختياري: رقم سري من 4 أرقام لفتح التطبيق. بيحمي من الاستخدام العادي، مش تشفير كامل. لو نسيته مفيش استرجاع غير مسح بيانات التطبيق، فاحفظ نسخة احتياطية الأول.'}</p><div class="row2">${hasPin ? '<button class="btn ghost2" data-act="pinon">تغيير الرقم</button><button class="btn danger" data-act="pinoff">إلغاء القفل</button>' : '<button class="btn" data-act="pinon">تفعيل القفل</button>'}</div></div>`;
   el.innerHTML = `<div class="card info"><h3>المظهر</h3><div class="seg2">${[['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']].map(x => `<button data-th="${x[0]}" class="${tm === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div></div>
@@ -475,14 +475,17 @@ function renderData() {
     <div class="card info"><h3>تحديث التطبيق</h3><p>الإصدار ${VER}. لو التطبيق مش بيتحدث أو في حاجة مش شغالة، دوس الزرار وهيحمّل آخر نسخة. بياناتك مش بتتمسح.</p><div class="row2"><button class="btn ghost2" data-act="refreshapp">تحديث التطبيق لآخر نسخة</button><button class="btn ghost2" data-act="check">فحص ملفات التطبيق</button></div></div>
     <div class="card info"><h3>استيراد من Excel</h3><p>اختياري. الملف بيحل محل البيانات الحالية.</p><div class="row2"><button class="btn ghost2" data-act="import">اختيار ملف Excel</button>${D.builtin ? '' : '<button class="btn danger" data-act="clear">الرجوع للبيانات الأصلية</button>'}</div></div>`;
 }
-function applyTheme(m) { const light = m === 'light' || (m === 'auto' && matchMedia('(prefers-color-scheme: light)').matches); document.documentElement.dataset.theme = light ? 'light' : 'dark'; const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = document.body.classList.contains('home-redesign') ? (light ? '#D6A779' : '#3D5F88') : light ? '#F3E9D7' : '#0C1220'; }
+function applyTheme(m) { const light = m === 'light' || (m === 'auto' && matchMedia('(prefers-color-scheme: light)').matches); document.documentElement.dataset.theme = light ? 'light' : 'dark'; const mt = document.querySelector('meta[name=theme-color]'); if (mt) mt.content = light ? '#EFE4D1' : '#0E1A2B'; syncThemeBtn(); }
+const MOON_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg>';
+const SUN_ICON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>';
+function syncThemeBtn(){const b=document.getElementById('tt');if(!b)return;const light=document.documentElement.dataset.theme==='light';b.innerHTML=light?MOON_ICON:SUN_ICON;b.setAttribute('aria-pressed',String(light));b.title=light?'الوضع الغامق':'الوضع الفاتح';b.setAttribute('aria-label',light?'الوضع الغامق':'الوضع الفاتح');}
 function setTheme(m) { try { localStorage.setItem('twh_theme', m); } catch (e) {} applyTheme(m); renderData(); }
 function reportErr(e) { console.error(e); const b = document.getElementById('fixbtn'); if (b) { b.classList.remove('hide'); b.innerHTML = 'التطبيق مش بيفتح؟ دوس هنا للتحديث<br><small>' + esc(String(e && e.message || e)).slice(0, 90) + '</small>'; } }
 function renderAll() { [renderList, renderAtt, renderVio, renderReports, renderPre, renderData].forEach(f => { try { f(); } catch (e) { reportErr(e); } }); $('#month').textContent = D ? D.month : ''; }
 function setTab(t) {
   state.tab = t;
   document.body.classList.toggle('home-redesign', t === 'list');
-  try { applyTheme(localStorage.getItem('twh_theme') || 'dark'); } catch (e) {}
+  try { applyTheme(localStorage.getItem('twh_theme') || 'light'); } catch (e) {}
   ['list','att','vio','rep','pre','data','eval'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== t));
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t || (t === 'pre' && b.dataset.tab === 'rep')));
   $('#title').textContent = { list:'عمال التجهيز', att:'الحضور والغياب', vio:'المخالفات', rep:'التقارير', pre:'ما قبل التقييم', data:'البيانات', eval:'التقييم' }[t];
@@ -1176,7 +1179,8 @@ $('#back').innerHTML = I.back; $('.gear').insertAdjacentHTML('afterbegin', I.gea
 $('#bSave').insertAdjacentHTML('afterbegin', I.dl); $('#bWa').insertAdjacentHTML('afterbegin', I.wa); $('#bCopy').insertAdjacentHTML('afterbegin', I.copy);
 document.querySelectorAll('.nav button').forEach(b => b.insertAdjacentHTML('afterbegin', I[b.dataset.icon]));
 
-try { applyTheme(localStorage.getItem('twh_theme') || 'dark'); } catch (e) {}
+try { applyTheme(localStorage.getItem('twh_theme') || 'light'); } catch (e) {}
+try { const ttBtn = document.getElementById('tt'); if (ttBtn) ttBtn.addEventListener('click', () => { const light = document.documentElement.dataset.theme === 'light'; setTheme(light ? 'dark' : 'light'); }); syncThemeBtn(); } catch (e) {}
 load(); renderAll(); setTab('list');
 window.__booted = true;
 try { showLock(); } catch (e) {}

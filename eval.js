@@ -173,7 +173,7 @@ button.mkrow:last-child{border-bottom:0}
 .mkb.none{background:transparent;border:1px dashed var(--line);color:var(--muted);font-size:10.5px;min-width:66px}
 .strip{display:flex;gap:3px;margin-top:5px}
 .strip i{width:14px;height:6px;border-radius:3px;background:var(--field)}
-.strip i.ok{background:#2FBF8A}.strip i.warn{background:#F5A031}.strip i.bad{background:#F0506E}
+.strip i.ok{background:var(--ok)}.strip i.warn{background:var(--warn)}.strip i.bad{background:var(--bad)}
 .muted{color:var(--muted);font-size:12.5px}
 .evline{font-size:11.5px;color:var(--muted);margin-top:3px}
 #v-eval{padding-bottom:130px}
@@ -193,7 +193,7 @@ button.mkrow:last-child{border-bottom:0}
 #evalPrint td.c1{width:26%;font-weight:700}
 #evalPrint td.c2{width:13%;text-align:center;font-weight:800;font-size:14px}
 #evalPrint td.c4{width:31%;font-size:10.5px;color:#333}
-#evalPrint .mk-ok{color:#137a4e}#evalPrint .mk-warn{color:#a86400}#evalPrint .mk-bad{color:#b3123a}
+#evalPrint .mk-ok{color:#0F3D3E}#evalPrint .mk-warn{color:#A9521A}#evalPrint .mk-bad{color:#8A3B10}
 #evalPrint .vs{font-size:11px;margin-top:16px}
 #evalPrint .vs th{background:#f4f4f4}
 #evalPrint .nt{font-size:11.5px;margin-top:18px}
