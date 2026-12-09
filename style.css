@@ -570,8 +570,9 @@ body::before{height:430px;opacity:1;background:var(--blobTop);background-image:v
 #splash.out{transform:translateY(-102%)}
 
 /* ===== v29 (تابع) — الهيدر والمساحات + ورقة التقرير بالبالِت الجديدة ===== */
-body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
-.pbody{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.pbody{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#v-vio{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 .top{gap:10px}
 .logo img{width:58px}
 .top h1{font-size:clamp(21px,5.6vw,26px);line-height:1.2;letter-spacing:-.3px}
@@ -611,7 +612,69 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 .gear{width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:grid;place-items:center}
 .gear span{display:none}
 
-/* ===== v30: افتتاحية الفقاعة بتطلع من تحت وبتتحول للوجو واسم التطبيق ===== */
+/* ===== v30: كروت العمال متراكبة رأسيًا (peek فوق وتحت) ===== */
+.hc-stage{height:372px;margin:2px -18px 0;perspective:none;touch-action:pan-x;
+  mask-image:linear-gradient(to bottom,transparent,#000 4%,#000 96%,transparent);
+  -webkit-mask-image:linear-gradient(to bottom,transparent,#000 4%,#000 96%,transparent)}
+.hc-person{width:244px;height:224px;left:calc(50% - 122px);top:72px;padding:14px 14px 12px;justify-content:center;border-radius:42px;transform-origin:50% 50%}
+.hc-person.selected{background:rgba(255,255,255,.92)!important;border-color:rgba(15,61,62,.10)!important;box-shadow:0 34px 54px -26px rgba(15,61,62,.55),inset 0 1px 0 rgba(255,255,255,.6)}
+[data-theme=dark] .hc-person.selected{background:rgba(24,39,56,.94)!important;border-color:rgba(234,220,200,.14)!important;box-shadow:0 34px 54px -26px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+.hc-portrait{width:126px;height:126px;border-width:3px}
+.hc-initials{width:126px;height:126px;font-size:42px}
+.hc-person small{margin-top:13px;font-size:15px;max-width:206px}
+.hc-score{margin-top:7px;font-size:13px;padding:5px 14px}
+/* الكروت اللي فوق وتحت: دايرة + سطر الاسم جنبها، مفيش سكور */
+.hc-person:not(.selected){display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;gap:9px;padding:12px}
+.hc-person:not(.selected) .hc-score{display:none}
+.hc-person:not(.selected) .hc-portrait,.hc-person:not(.selected) .hc-initials{width:40px;height:40px;font-size:15px;border-width:2px}
+.hc-person:not(.selected) small{margin:0;font-size:13.5px;font-weight:700;max-width:150px;line-height:1.15}
+.hc-person.is-above{align-content:end;padding-bottom:14px}
+.hc-person.is-below{align-content:start;padding-top:14px}
+.hc-hint{margin-top:4px}
+@media(min-width:700px){.hc-stage{height:396px}.hc-person{top:80px}}
+@media(max-width:360px){.hc-stage{height:344px}.hc-person{width:220px;height:204px;left:calc(50% - 110px);top:64px}.hc-portrait,.hc-initials{width:112px;height:112px}.hc-initials{font-size:38px}.hc-person:not(.selected) .hc-portrait,.hc-person:not(.selected) .hc-initials{width:36px;height:36px;font-size:14px}.hc-person:not(.selected) small{font-size:12.5px;max-width:130px}}
+/* زرار إضافة عامل جوه المحتوى بدل الزرار العائم */
+.home-redesign #fab{display:none}
+.home-redesign .wrap{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+.addw{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0 0;padding:14px;border-radius:20px;border:1px dashed rgba(15,61,62,.3);background:rgba(255,255,255,.5);color:var(--ink);font:700 15px Tajawal,sans-serif;cursor:pointer}
+.addw .plus{width:26px;height:26px;border-radius:50%;background:var(--btn);color:var(--btn-ink);display:grid;place-items:center;font-size:20px;line-height:1}
+[data-theme=dark] .addw{background:rgba(255,255,255,.05);border-color:rgba(234,220,200,.24)}
+/* ===== v31: شريط أيقونات رأسي على اليمين بدل التاب بار ===== */
+.nav,.home-redesign .nav{--R:64px;--r:36px;
+  position:fixed;inset:auto 0 auto auto;top:50%;width:calc(var(--R)*2);height:calc(var(--R)*2);
+  max-width:none;margin:0;padding:0;display:block;
+  transform:translate(50%,-50%);border-radius:50%;
+  background:var(--navbg);border:1px solid var(--line);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  box-shadow:0 18px 40px -24px rgba(10,15,20,.55),inset 0 1px 0 rgba(255,255,255,.45);
+  z-index:22;touch-action:none;user-select:none;-webkit-user-select:none;
+  transform:translate(calc(50% + 78px),-50%);opacity:0;pointer-events:none;
+  transition:transform .34s cubic-bezier(.2,.9,.25,1),opacity .22s ease}
+.nav.show,.home-redesign .nav.show{transform:translate(50%,-50%);opacity:1}
+[data-theme=dark] .nav,[data-theme=dark] .home-redesign .nav{background:rgba(255,255,255,.09);border-color:rgba(234,220,200,.22);box-shadow:0 18px 40px -22px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.14)}
+.nav::after,.home-redesign .nav::after{content:'';position:absolute;inset:12px;border-radius:50%;border:1px solid var(--line);opacity:.5;pointer-events:none}
+.nav button,.home-redesign .nav button{position:absolute;left:50%;top:50%;flex:none;width:40px;height:40px;padding:0;
+  border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--muted);
+  transition:transform .46s cubic-bezier(.2,.9,.25,1),opacity .26s ease,background .22s,color .22s;
+  will-change:transform,opacity}
+.nav.dragging button,.home-redesign .nav.dragging button{transition:opacity .2s ease,background .22s,color .22s}
+.nav button svg,.home-redesign .nav button svg{width:22px;height:22px;background:none!important;padding:0!important;margin:0!important;border-radius:0;box-sizing:border-box}
+.nav button span,.home-redesign .nav button span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;padding:0;margin:0;font-size:0}
+.nav button.on,.home-redesign .nav button.on{background:var(--gold);color:var(--on-gold)}
+.nav button.on svg,.home-redesign .nav button.on svg{background:none!important;color:inherit}
+/* مساحة المحتوى: مفيش حاجة تحت الشريط */
+.home-redesign .wrap{padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+#vioBar{inset:auto 18px calc(18px + env(safe-area-inset-bottom)) 18px}
+/* حركة التبديل بين الأقسام */
+@keyframes tabNext{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+@keyframes tabPrev{from{opacity:0;transform:translateX(22px)}to{opacity:1;transform:none}}
+body[data-tabdir=next] .vin{animation:tabNext .34s cubic-bezier(.22,.7,.2,1) both}
+body[data-tabdir=prev] .vin{animation:tabPrev .34s cubic-bezier(.22,.7,.2,1) both}
+/* الكروت بتتبع الصباع وبتستقر بنطة زنبركية */
+.hc-person{transition:transform .62s cubic-bezier(.2,1.16,.3,1),opacity .5s cubic-bezier(.2,1,.3,1),box-shadow .3s}
+@media(prefers-reduced-motion:reduce){.hc-person{transition:none!important}}
+
+/* ===== v31: افتتاحية الفقاعة بتطلع من تحت وبتتحول للوجو واسم التطبيق ===== */
 #splash{transition:none}
 #splash .swipe{display:none!important}
 @keyframes bubRise{
@@ -632,8 +695,7 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   #splash.out{animation:spOut .3s ease forwards!important}
 }
 .verline{text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin:18px 0 6px;letter-spacing:.2px}
-
-/* v30b: الفقاعة تبان على الكريمي */
+/* v32: الفقاعة تبان على الكريمي والكحلي */
 #splash .bub{background:linear-gradient(155deg,#FFFFFF 0%,rgba(255,255,255,.86) 52%,rgba(253,247,238,.72) 100%)!important;
   border:1px solid rgba(255,255,255,.95)!important;
   box-shadow:0 34px 64px -30px rgba(15,61,62,.34),0 10px 24px -18px rgba(15,61,62,.28),inset 0 1px 0 rgba(255,255,255,1)!important;
@@ -643,5 +705,6 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   box-shadow:0 34px 64px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16)!important}
 #splash .bub img{filter:drop-shadow(0 6px 14px rgba(15,61,62,.18))}
 
-/* v30c: مساحة تحت المحتوى فوق التاب بار والزرار العائم */
-.wrap,.home-redesign .wrap{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
+/* v31b: لمس صح للكروت والشريط */
+.hc-stage{touch-action:none!important}
+main.wrap{touch-action:pan-y}

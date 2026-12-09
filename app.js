@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '30';
+const VER = '31';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -273,8 +273,8 @@ let homeCarousel = null;
 function initialsOf(w) { return w.name.trim().split(/\s+/).slice(0, 2).map(x => x[0]).join(' '); }
 function homeShell(st) {
   return `<div class="hc-summary"><span>${D.workers.length} عامل</span><span>${st.dec.ok} مؤهل ويكمل</span><span>متوسط التقييم <bdi>${fmt(st.avg)}</bdi></span></div>
-  <div class="hc-stage" role="group" aria-label="اختيار العامل بالسحب أو الأسهم" tabindex="0"></div>
-  <div class="hc-hint"><span>‹</span> اسحب الصور أو اضغط لاختيار عامل <span>›</span></div>
+  <div class="hc-stage" role="group" aria-label="اختيار العامل بالسحب لأعلى أو لأسفل" tabindex="0"></div>
+  <div class="hc-hint"><span>↑</span> اسحب لأعلى أو لأسفل لاختيار عامل <span>↓</span></div>
   <div id="hc-details" aria-live="polite" aria-atomic="true"></div>`;
 }
 function homeDetails(w) {
@@ -303,15 +303,19 @@ function mountHomeCarousel(list) {
   let start = null, offset = 0, dragged = false;
   stage.innerHTML = list.map(w => `<button class="hc-person" aria-label="اختيار ${esc(w.name)}"><span class="hc-initials" ${w.photo ? 'hidden' : ''}>${esc(initialsOf(w))}</span>${w.photo ? `<img class="hc-portrait" src="${esc(w.photo)}" alt="${esc(w.name)}" draggable="false">` : ''}<small>${esc(w.name)}</small><em class="hc-score">${fmt(w.avg)}</em></button>`).join('');
   const buttons = [...stage.querySelectorAll('.hc-person')];
-  function layout(dx = 0, immediate = false) {
-    const step = Math.min(126, stage.clientWidth / 3.15);
+  function layout(dy = 0, immediate = false) {
+    const cardH = buttons[0] ? buttons[0].offsetHeight : 224;
+    const step = cardH - 8;
     buttons.forEach((b, i) => {
       let d = i - selected; if (d > list.length / 2) d -= list.length; if (d < -list.length / 2) d += list.length;
-      const distance = Math.abs(d - dx / step), visible = distance < 3;
+      const pos = d - dy / step;
+      const distance = Math.abs(pos), visible = distance < 1.6;
+      b.classList.toggle('is-above', pos < -0.5); b.classList.toggle('is-below', pos > 0.5);
+      const scale = 1 - Math.min(distance, 2) * .09;
       b.style.transition = immediate ? 'none' : '';
-      b.style.transform = `translate3d(${-d * step + dx}px,${Math.min(distance, 3) * 12}px,0) scale(${1.09 - Math.min(distance, 3) * .18}) rotateY(${d * 5}deg)`;
-      b.style.opacity = visible ? Math.max(.12, 1 - distance * .38) : 0;
-      b.style.visibility = visible ? 'visible' : 'hidden'; b.style.zIndex = 10 - Math.min(9, Math.abs(d));
+      b.style.transform = `translate3d(0,${d * step + dy}px,0) scale(${scale})`;
+      b.style.opacity = visible ? Math.max(.1, 1 - distance * .45) : 0;
+      b.style.visibility = visible ? 'visible' : 'hidden'; b.style.zIndex = 10 - Math.min(9, Math.round(Math.abs(d)));
       b.style.pointerEvents = visible ? '' : 'none'; b.classList.toggle('selected', i === selected);
       b.setAttribute('aria-pressed', String(i === selected)); b.tabIndex = i === selected ? 0 : -1;
     });
@@ -327,17 +331,17 @@ function mountHomeCarousel(list) {
     b.addEventListener('click', () => { if (!dragged) choose(i); });
     const img = b.querySelector('img'); if (img) img.addEventListener('error', () => { img.hidden = true; b.querySelector('.hc-initials').hidden = false; });
   });
-  stage.onpointerdown = e => { if (e.button !== 0) return; start = e.clientX; offset = 0; dragged = false; stage.classList.add('dragging'); };
-  stage.onpointermove = e => { if (start == null) return; offset = e.clientX - start; if (Math.abs(offset) > 5) { dragged = true; stage.setPointerCapture(e.pointerId); layout(offset * .78, true); } };
+  stage.onpointerdown = e => { if (e.button !== 0) return; start = e.clientY; offset = 0; dragged = false; stage.classList.add('dragging'); };
+  stage.onpointermove = e => { if (start == null) return; offset = e.clientY - start; if (Math.abs(offset) > 5) { dragged = true; stage.setPointerCapture(e.pointerId); layout(offset, true); } };
   const release = () => {
     if (start == null) return; start = null; stage.classList.remove('dragging');
     if (!dragged) return;
-    const next = selected + (Math.abs(offset) > 28 ? (offset > 0 ? 1 : -1) : 0);
+    const next = selected + (Math.abs(offset) > 34 ? (offset < 0 ? 1 : -1) : 0);
     requestAnimationFrame(() => requestAnimationFrame(() => { if (stage.isConnected) choose(next); }));
     setTimeout(() => { dragged = false; }, 80);
   };
   stage.onpointerup = release; stage.onpointercancel = release;
-  stage.onkeydown = e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); choose(selected + (e.key === 'ArrowLeft' ? 1 : -1)); } };
+  stage.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); choose(selected + (e.key === 'ArrowDown' ? 1 : -1)); } };
   choose(selected, true); homeCarousel = { stage, layout };
 }
 window.addEventListener('resize', () => { if (homeCarousel && homeCarousel.stage.isConnected) homeCarousel.layout(0, true); });
@@ -356,7 +360,8 @@ function renderList() {
     <div class="fsel"><label>ترتيب<select id="sortSel" aria-label="ترتيب القائمة">${[['orig', 'الترتيب الأصلي'], ['name', 'الاسم'], ['rank', 'التقييم، الأعلى أولًا'], ['abs', 'الغياب، الأكثر أولًا'], ['vio', 'المخالفات، الأكثر أولًا']].map(x => `<option value="${x[0]}" ${state.sort === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
     <label>القرار<select id="decSel" aria-label="فلتر القرار">${[['', 'الكل'], ['ok', 'مؤهل ويكمل'], ['warn', 'يكمل مع متابعة'], ['bad', 'تدريب وإعادة تقييم'], ['none', 'لم يُقيَّم']].map(x => `<option value="${x[0]}" ${state.dec === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>
     <div class="list" id="wl"></div>
-    <div class="verline">الإصدار 30</div>`;
+    <button class="addw" data-act="add"><span class="plus">+</span>إضافة عامل</button>
+    <div class="verline">الإصدار 31</div>`;
   fillWL(wlList());
   $('#q').addEventListener('input', e => { state.q = e.target.value; fillWL(wlList()); });
   $('#sortSel').addEventListener('change', e => { state.sort = e.target.value; fillWL(wlList()); });
@@ -484,6 +489,7 @@ function setTheme(m) { try { localStorage.setItem('twh_theme', m); } catch (e) {
 function reportErr(e) { console.error(e); const b = document.getElementById('fixbtn'); if (b) { b.classList.remove('hide'); b.innerHTML = 'التطبيق مش بيفتح؟ دوس هنا للتحديث<br><small>' + esc(String(e && e.message || e)).slice(0, 90) + '</small>'; } }
 function renderAll() { [renderList, renderAtt, renderVio, renderReports, renderPre, renderData].forEach(f => { try { f(); } catch (e) { reportErr(e); } }); $('#month').textContent = D ? D.month : ''; }
 function setTab(t) {
+  const __prev = state.tab;
   state.tab = t;
   document.body.classList.toggle('home-redesign', t === 'list');
   try { applyTheme(localStorage.getItem('twh_theme') || 'light'); } catch (e) {}
@@ -493,8 +499,11 @@ function setTab(t) {
   $('#fab').classList.toggle('hide', t !== 'list');
   window.__TWH = { D, RAW };
   try { if (D) ({ att: renderAtt, vio: renderVio, list: renderList, rep: renderReports, pre: renderPre, data: renderData, eval: () => window.__EVAL_RENDER && window.__EVAL_RENDER() })[t](); } catch (e) { reportErr(e); } syncVioBar();
+  const __o = ['list','att','vio','eval','rep'], __a = __o.indexOf(__prev), __b = __o.indexOf(t);
+  document.body.dataset.tabdir = (__a >= 0 && __b >= 0 && __b < __a) ? 'prev' : 'next';
   const vw = $('#v-' + t); vw.classList.remove('vin'); void vw.offsetWidth; vw.classList.add('vin');
   window.scrollTo(0, 0);
+  try { wheelLayout(0, false); } catch (e) {}
 }
 
 /* ---------------- صفحة التفاصيل + الصورة ---------------- */
@@ -1186,5 +1195,60 @@ load(); renderAll(); setTab('list');
 window.__booted = true;
 try { showLock(); } catch (e) {}
 window.__app = { get D() { return D; }, preRows, preDefaultMonth, printSheets, workerCard, reportCard, absReportCard, withMonth, get RAW() { return RAW; }, parseWorkbook, enrich };
+
+/* v31: التبديل بين الأقسام بالسحب الأفقي */
+(function initTabSwipe(){
+  const ORDER = ['list','att','vio','eval','rep'];
+  const host = document.querySelector('main.wrap'); if (!host) return;
+  let sx = null, sy = null, t0 = 0, rolling = false;
+  host.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; sx = e.clientX; sy = e.clientY; t0 = Date.now(); rolling = false; }, { passive: true });
+  host.addEventListener('pointermove', e => {
+    if (sx == null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!rolling) {
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+      rolling = true; showWheel();
+    }
+    wheelLayout(-dx * 0.45);
+  }, { passive: true });
+  host.addEventListener('pointerup', e => {
+    if (sx == null) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy, dt = Date.now() - t0; sx = null; rolling = false;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4 || dt > 1600) { hideWheel(); wheelLayout(0); return; }
+    const i = ORDER.indexOf(state.tab); if (i < 0) { hideWheel(); return; }
+    const j = ((i + (dx > 0 ? 1 : -1)) % ORDER.length + ORDER.length) % ORDER.length;
+    setTab(ORDER[j]);
+    setTimeout(hideWheel, 240);
+  }, { passive: true });
+  host.addEventListener('pointercancel', () => { sx = null; rolling = false; hideWheel(); wheelLayout(0); }, { passive: true });
+})();
+
+/* v32: العجلة الدوّارة على الحافة اليمنى — أيقونة واحدة ظاهرة، اللف يغيّر القسم */
+const WHEEL = ['att','list','vio','eval','rep'], WSTEP = 40;
+let wbtns = [], wDragging = false, wStartY = null, wLastDy = 0, wMoved = false;
+function wheelTab(){ return state.tab === 'pre' ? 'rep' : (WHEEL.indexOf(state.tab) >= 0 ? state.tab : 'list'); }
+function wheelLayout(extra){
+  if (!wbtns.length) return;
+  const act = WHEEL.indexOf(wheelTab());
+  wbtns.forEach(b => {
+    const i = WHEEL.indexOf(b.dataset.tab);
+    const ang = (i - act) * WSTEP + (extra || 0);
+    b.style.transform = 'translate(-50%,-50%) rotate(' + ang + 'deg) translateX(calc(var(--r) * -1)) rotate(' + (-ang) + 'deg)';
+    b.style.opacity = i === act ? '1' : '0';
+    b.classList.toggle('on', i === act);
+  });
+}
+function stepWheel(dir){
+  const base = WHEEL.indexOf(wheelTab());
+  const n = WHEEL.length;
+  setTab(WHEEL[((base + dir) % n + n) % n]);
+}
+function showWheel(){ const n = document.querySelector('.nav'); if (n) n.classList.add('show'); }
+function hideWheel(){ const n = document.querySelector('.nav'); if (n) n.classList.remove('show'); }
+(function initWheel(){
+  const nav = document.querySelector('.nav'); if (!nav) return;
+  wbtns = Array.prototype.slice.call(nav.querySelectorAll('button'));
+  wheelLayout(0);
+})();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
