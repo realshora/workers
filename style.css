@@ -610,3 +610,38 @@ body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 
 .gear{width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:grid;place-items:center}
 .gear span{display:none}
+
+/* ===== v30: افتتاحية الفقاعة بتطلع من تحت وبتتحول للوجو واسم التطبيق ===== */
+#splash{transition:none}
+#splash .swipe{display:none!important}
+@keyframes bubRise{
+  0%{transform:translateY(74vh) scale(.26,.32);opacity:0}
+  38%{transform:translateY(6vh) scale(.72,.86);opacity:1}
+  58%{transform:translateY(0) scale(1.03,.97)}
+  74%{transform:translateY(0) scale(.985,1.02)}
+  88%{transform:translateY(0) scale(1.005,.998)}
+  100%{transform:translateY(0) scale(1)}
+}
+#splash .bub{animation:bubRise 1.05s cubic-bezier(.22,.9,.24,1) both;will-change:transform}
+@keyframes spTopIn{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+#splash .sp-top{animation:spTopIn .52s cubic-bezier(.2,.8,.2,1) .48s both}
+@keyframes spOut{from{transform:translateY(0)}to{transform:translateY(-101%)}}
+#splash.out{animation:spOut .52s cubic-bezier(.55,0,.25,1) forwards;transform:none;box-shadow:0 30px 60px -30px rgba(15,61,62,.35)}
+@media(prefers-reduced-motion:reduce){
+  #splash .bub,#splash .sp-top{animation:none!important}
+  #splash.out{animation:spOut .3s ease forwards!important}
+}
+.verline{text-align:center;font-size:11px;color:var(--muted);opacity:.7;margin:18px 0 6px;letter-spacing:.2px}
+
+/* v30b: الفقاعة تبان على الكريمي */
+#splash .bub{background:linear-gradient(155deg,#FFFFFF 0%,rgba(255,255,255,.86) 52%,rgba(253,247,238,.72) 100%)!important;
+  border:1px solid rgba(255,255,255,.95)!important;
+  box-shadow:0 34px 64px -30px rgba(15,61,62,.34),0 10px 24px -18px rgba(15,61,62,.28),inset 0 1px 0 rgba(255,255,255,1)!important;
+  backdrop-filter:blur(18px) saturate(150%)!important;-webkit-backdrop-filter:blur(18px) saturate(150%)!important}
+[data-theme=dark] #splash .bub{background:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.05) 60%,rgba(255,255,255,.03))!important;
+  border-color:rgba(255,255,255,.16)!important;
+  box-shadow:0 34px 64px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.16)!important}
+#splash .bub img{filter:drop-shadow(0 6px 14px rgba(15,61,62,.18))}
+
+/* v30c: مساحة تحت المحتوى فوق التاب بار والزرار العائم */
+.wrap,.home-redesign .wrap{padding-bottom:calc(154px + env(safe-area-inset-bottom))}

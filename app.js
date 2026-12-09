@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '29';
+const VER = '30';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -355,7 +355,8 @@ function renderList() {
     <div class="chips"><button class="fchip ${state.sec ? '' : 'on'}" data-sec="">الكل</button>${D.sections.map(s => `<button class="fchip ${state.sec === s ? 'on' : ''}" data-sec="${esc(s)}">${esc(s)}</button>`).join('')}</div></div>
     <div class="fsel"><label>ترتيب<select id="sortSel" aria-label="ترتيب القائمة">${[['orig', 'الترتيب الأصلي'], ['name', 'الاسم'], ['rank', 'التقييم، الأعلى أولًا'], ['abs', 'الغياب، الأكثر أولًا'], ['vio', 'المخالفات، الأكثر أولًا']].map(x => `<option value="${x[0]}" ${state.sort === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label>
     <label>القرار<select id="decSel" aria-label="فلتر القرار">${[['', 'الكل'], ['ok', 'مؤهل ويكمل'], ['warn', 'يكمل مع متابعة'], ['bad', 'تدريب وإعادة تقييم'], ['none', 'لم يُقيَّم']].map(x => `<option value="${x[0]}" ${state.dec === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>
-    <div class="list" id="wl"></div>`;
+    <div class="list" id="wl"></div>
+    <div class="verline">الإصدار 30</div>`;
   fillWL(wlList());
   $('#q').addEventListener('input', e => { state.q = e.target.value; fillWL(wlList()); });
   $('#sortSel').addEventListener('change', e => { state.sort = e.target.value; fillWL(wlList()); });

@@ -6,15 +6,15 @@
 <title>ملفات العمال</title>
 <meta name="theme-color" content="#0E1A2B">
 <script>try{var m=localStorage.getItem("twh_theme")||"light",l=m==="light"||(m==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.theme=l?"light":"dark";}catch(e){}</script>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-500-normal.woff2?v=8">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-700-normal.woff2?v=8">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-800-normal.woff2?v=8">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-500-normal.woff2?v=30">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-700-normal.woff2?v=30">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-800-normal.woff2?v=30">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <script>
@@ -23,7 +23,7 @@ window.hardRefresh=async function(){try{var rs=await navigator.serviceWorker.get
 <button id="fixbtn" class="hide" onclick="hardRefresh()">التطبيق مش بيفتح؟ دوس هنا للتحديث</button>
 <div id="splash"><i class="blob t"></i><i class="blob o"></i>
 <div class="bub"><div class="sp-top"><img src="logo-emblem.png" alt="التوحيد إيجيبت"><small>مرحباً بك في</small><h1>عمال التجهيز</h1><p>كل حاجة عن القسم في مكان واحد: مين حاضر، مين غايب، المخالفات، وتقييم كل عامل بالمعايير السبعة.</p></div></div>
-<div class="swipe"><span>اسحب لفوق</span><button id="go" aria-label="ابدأ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6M6 19l6-6 6 6"/></svg></button></div></div>
+</div>
 <header class="top"><div class="logo"><img src="logo-emblem.png" alt=""></div><div><h1 id="title">عمال التجهيز</h1><small id="month"></small></div><button class="gear" data-tab="data" aria-label="الإعدادات"><span>إعدادات</span></button><button class="tt" id="tt" aria-label="تبديل الوضع الليلي" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg></button></header>
 <main class="wrap">
   <section id="v-list"></section>
@@ -57,21 +57,21 @@ window.hardRefresh=async function(){try{var rs=await navigator.serviceWorker.get
 <input type="file" id="file" accept=".xlsx,.xlsm,.xls,.json" hidden>
 <div class="toast" id="toast"></div>
 <script>
-(function(){var sp=document.getElementById('splash'),go=document.getElementById('go'),y0=null,opened=false;
-try{if(localStorage.getItem('twh_seen'))sp.classList.add('hide');}catch(e){}
-function openSplash(){if(opened)return;opened=true;sp.classList.add('open');
-setTimeout(function(){sp.classList.add('out');try{localStorage.setItem('twh_seen','1');}catch(e){}setTimeout(function(){sp.classList.add('hide');},700);},600);}
-go.addEventListener('click',openSplash);
-sp.addEventListener('pointerdown',function(e){y0=e.clientY;});
-sp.addEventListener('pointermove',function(e){if(y0!=null&&y0-e.clientY>34)openSplash();});
-sp.addEventListener('pointerup',function(){y0=null;});
-sp.addEventListener('pointercancel',function(){y0=null;});
+(function(){var sp=document.getElementById('splash');
+try{localStorage.removeItem('twh_seen');}catch(e){}
+if(!sp){setTimeout(function(){if(!window.__booted)document.getElementById('fixbtn').classList.remove('hide');},3000);return;}
+var done=false;
+function finish(){if(done)return;done=true;sp.classList.add('hide');}
+function out(){if(done)return;sp.classList.add('out');setTimeout(finish,420);}
+sp.addEventListener('pointerdown',out,{once:true});
+setTimeout(out,1250);
+setTimeout(finish,1950);
 setTimeout(function(){if(!window.__booted)document.getElementById('fixbtn').classList.remove('hide');},3000);})();
 </script>
-<script src="xlsx.mini.min.js?v=29"></script>
-<script src="html-to-image.js?v=29"></script>
-<script src="data.js?v=29"></script>
-<script src="app.js?v=29"></script>
-<script src="eval.js?v=29"></script>
+<script src="xlsx.mini.min.js?v=30"></script>
+<script src="html-to-image.js?v=30"></script>
+<script src="data.js?v=30"></script>
+<script src="app.js?v=30"></script>
+<script src="eval.js?v=30"></script>
 </body>
 </html>
