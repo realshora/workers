@@ -285,7 +285,7 @@ function renderSheet(el, d) {
       <button class="btn ghost2" data-eval="print" style="margin-inline-start:auto;font-size:12.5px;padding:8px 12px">طباعة الورقة</button>
     </div>
   </div>
-  ${s.un ? `<button class="btn" data-eval="review" style="width:100%;margin-bottom:8px">${s.un} مخالفة محتاجة تحديد المعيار</button>` : ''}
+  ${(() => { const nv = (w.vio || []).filter(v => inMonth(v.s)).length; return nv ? `<button class="btn" data-eval="review" style="width:100%;margin-bottom:8px">${s.un ? s.un + ' مخالفة محتاجة تحديد المعيار' : nv + ' مخالفة · عدّل المعيار'}</button>` : ''; })()}
   <div class="card info" style="margin-bottom:10px;padding:6px 18px">
     ${ORDER.map(i => { const x = s.mk[i];
       return `<button class="mkrow" data-eval="incat" data-c="${i}"><div class="nm">${esc(CRIT[i])}
@@ -342,7 +342,8 @@ function renderRank(el, d) {
 function renderReview(el, d) {
   const st = store();
   const rows = [];
-  d.workers.forEach(w => (w.vio || []).forEach(v => { if (inMonth(v.s) && st.assign[vkey(w.name, v)] == null) rows.push({ w, v }); }));
+  d.workers.forEach(w => (w.vio || []).forEach(v => { if (inMonth(v.s)) rows.push({ w, v }); }));
+  rows.sort((x, y) => (st.assign[vkey(x.w.name, x.v)] != null) - (st.assign[vkey(y.w.name, y.v)] != null));
   el.innerHTML = css + `
   <button class="btn ghost2" data-eval="back" style="margin-bottom:10px">→ رجوع للقايمة</button>
   <div class="card info" style="margin-bottom:10px">
@@ -350,12 +351,12 @@ function renderReview(el, d) {
     <p>اختار المعيار بنفسك. الزر الملوّن ده اقتراح من الكلمات، مش حكم.</p>
   </div>
   ${rows.length ? rows.map(({ w, v }, n) => {
-    const sug = sugOf(v);
+    const sug = sugOf(v), cur = st.assign[vkey(w.name, v)];
     return `<div class="card info" style="margin-bottom:10px">
-      <b style="font-size:14px">${esc(w.name)}</b>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:14px">${esc(w.name)}</b><span class="tag" style="font-size:10px${cur != null ? ';background:var(--ok-bg);color:var(--ok)' : ''}">${cur != null ? 'محدد' : 'من غير معيار'}</span></div>
       <div class="muted" style="margin:4px 0 10px">${esc(v.type || 'مخالفة')}${v.detail ? ' · ' + esc(v.detail) : ''} · ${fmtD(v.s)}</div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">
-        ${[3,0,2,4,5,6].map(c => `<button class="btn ${c === sug ? '' : 'ghost2'}" data-assign="${n}" data-c="${c}" style="font-size:12.5px;padding:11px 6px">${esc(CRIT[c])}</button>`).join('')}
+        ${[3,0,2,4,5,6].map(c => `<button class="btn ${c === (cur != null ? cur : sug) ? '' : 'ghost2'}" data-eval="assign" data-assign="${n}" data-c="${c}" style="font-size:12.5px;padding:11px 6px">${esc(CRIT[c])}</button>`).join('')}
       </div></div>`; }).join('')
   : '<div class="card info"><p>كل المخالفات ليها معيار.</p></div>'}`;
   el.dataset.pending = JSON.stringify(rows.map(r => ({ name: r.w.name, s: r.v.s, type: r.v.type })));
