@@ -370,7 +370,7 @@ function renderList() {
     <label>القرار<select id="decSel" aria-label="فلتر القرار">${[['', 'الكل'], ['ok', 'مؤهل ويكمل'], ['warn', 'يكمل مع متابعة'], ['bad', 'تدريب وإعادة تقييم'], ['none', 'لم يُقيَّم']].map(x => `<option value="${x[0]}" ${state.dec === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select></label></div>
     <div class="list" id="wl"></div>
     <button class="addw" data-act="add"><span class="plus">+</span>إضافة عامل</button>
-    <div class="verline">الإصدار 34</div>`;
+    <div class="verline">الإصدار ${VER}</div>`;
   fillWL(wlList());
   $('#q').addEventListener('input', e => { state.q = e.target.value; fillWL(wlList()); });
   $('#sortSel').addEventListener('change', e => { state.sort = e.target.value; fillWL(wlList()); });
