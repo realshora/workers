@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '35';
+const VER = '36';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -236,7 +236,7 @@ function workerCard(w) {
     title: 'تقرير تقييم الأداء الشهري', name: w.name, tags: [w.section, w.status ? 'عامل ' + w.status : ''], photo: w.photo,
     alert: [w.alerts.length ? 'درجة منخفضة في ' + w.alerts.join(' و ') : '', ...w.absFlags].filter(Boolean).length ? 'تنبيه: ' + [w.alerts.length ? 'درجة منخفضة في ' + w.alerts.join(' و ') : '', ...w.absFlags].filter(Boolean).join('، ') : '',
     body: H('التقييم التفصيلي') + (w.complete ? critGrid(w.scores, false) + rsIns(w.scores, 'أقوى نقطة', 'محتاج تحسين') : '<div class="rs-none">لم يتم إدخال تقييم هذا الشهر</div>')
-      + trendHtml(w) + H('سجل الغياب والإذن والإجازات') + tbl([['التاريخ', '34%'], ['النوع', '20%'], ['السبب']], abs.map(x => tr([fmtDate(x.s), x.t, { h: esc(x.r || '—'), c: 'mut' }])), 'لا يوجد غياب أو إذن أو إجازة', 1)
+      + trendHtml(w) + H('سجل الغياب والإذن والإجازات') + tbl([['التاريخ', '22%'], ['النوع', '14%'], ['نوع الإذن والوقت', '34%'], ['السبب']], abs.map(x => tr([fmtDate(x.s), esc(x.t), { h: esc(x.t === 'إذن' ? permLine(x) : '—'), c: 'mut' }, { h: esc(x.r || '—'), c: 'mut' }])), 'لا يوجد غياب أو إذن أو إجازة', 1)
       + H('المخالفات') + tbl([['التاريخ', '30%'], ['سبب المخالفة'], ['الإجراء', '22%']], vio.map(x => tr([fmtDate(x.s), esc(x.type) + (x.detail ? ': ' + esc(x.detail) : ''), { h: esc(x.action || '—'), c: 'mut' }])), 'لا توجد مخالفات مسجلة', 1) + (w.note ? H('ملاحظات') + `<div class="rs-note">${esc(w.note)}</div>` : '') });
 }
 
@@ -431,7 +431,7 @@ function preMonthLabel() {
 }
 const preNote = 'الأرقام من التسجيلات الموجودة فقط. الصفر يعني لا توجد أحداث مسجلة، وليس إثبات حضور. التقرير لا يغيّر درجات التقييم.';
 function preDetails(r) {
-  return `<div class="pre-events"><h4>الغياب والأذونات والإجازات</h4>${r.abs.length ? r.abs.map(a => `<p><b>${esc(a.t)}</b> · ${esc(fmtDate(a.s))}${a.r ? ' · ' + esc(a.r) : ''}</p>`).join('') : '<p>لا توجد أحداث مسجلة خلال الشهر.</p>'}<h4>المخالفات</h4>${r.vio.length ? r.vio.map(v => `<div class="pre-violation"><b>${esc(v.type || 'مخالفة')}</b><small>${esc(fmtDate(v.s))}</small>${v.detail ? `<p>${esc(v.detail)}</p>` : ''}${v.action ? `<p>الإجراء: ${esc(v.action)}</p>` : ''}</div>`).join('') : '<p>لا توجد مخالفات مسجلة خلال الشهر.</p>'}</div>`;
+  return `<div class="pre-events"><h4>الغياب والأذونات والإجازات</h4>${r.abs.length ? r.abs.map(a => `<p><b>${esc(a.t)}</b> · ${esc(fmtDate(a.s))}${a.t === 'إذن' ? ' · ' + esc(permLine(a)) : ''}${a.r ? ' · ' + esc(a.r) : ''}</p>`).join('') : '<p>لا توجد أحداث مسجلة خلال الشهر.</p>'}<h4>المخالفات</h4>${r.vio.length ? r.vio.map(v => `<div class="pre-violation"><b>${esc(v.type || 'مخالفة')}</b><small>${esc(fmtDate(v.s))}</small>${v.detail ? `<p>${esc(v.detail)}</p>` : ''}${v.action ? `<p>الإجراء: ${esc(v.action)}</p>` : ''}</div>`).join('') : '<p>لا توجد مخالفات مسجلة خلال الشهر.</p>'}</div>`;
 }
 function renderPre() {
   const el = $('#v-pre'); if (!D || !RAW) { el.innerHTML = emptyState(); return; }
@@ -503,7 +503,6 @@ function setTab(t) {
   document.body.classList.toggle('home-redesign', t === 'list');
   try { applyTheme(localStorage.getItem('twh_theme') || 'light'); } catch (e) {}
   ['list','att','vio','rep','pre','data','eval'].forEach(k => $('#v-' + k).classList.toggle('hide', k !== t));
-  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t || (t === 'pre' && b.dataset.tab === 'rep')));
   $('#title').textContent = { list:'عمال التجهيز', att:'الحضور والغياب', vio:'المخالفات', rep:'التقارير', pre:'ما قبل التقييم', data:'البيانات', eval:'التقييم' }[t];
   $('#fab').classList.toggle('hide', t !== 'list');
   window.__TWH = { D, RAW };
@@ -512,7 +511,6 @@ function setTab(t) {
   document.body.dataset.tabdir = (__a >= 0 && __b >= 0 && __b < __a) ? 'prev' : 'next';
   const vw = $('#v-' + t); vw.classList.remove('vin'); void vw.offsetWidth; vw.classList.add('vin');
   window.scrollTo(0, 0);
-  try { wheelLayout(0, false); } catch (e) {}
 }
 
 /* ---------------- صفحة التفاصيل + الصورة ---------------- */
@@ -690,7 +688,7 @@ function paintEd() {
   document.querySelectorAll('.nums button').forEach(b => b.classList.toggle('on', ed.w.scores[+b.dataset.k] === +b.dataset.v));
 }
 function absList() {
-  $('#absList').innerHTML = ed.w.abs.slice().sort((a, b) => a.s - b.s).map(a => `<div class="chiprow"><span class="dchip tone-${a.t === 'غياب' ? 'bad' : a.t === 'إذن' ? 'warn' : 'none'}">${a.t}: ${fmtDate(a.s)}${a.x || a.r ? ' (' + [a.x ? fmtExit(a.x) : '', a.r ? esc(a.r) : ''].filter(Boolean).join('، ') + ')' : ''}</span><button data-e="rmabs" data-n="${a.s}">×</button></div>`).join('');
+  $('#absList').innerHTML = ed.w.abs.slice().sort((a, b) => a.s - b.s).map(a => { const d = a.t === 'إذن' ? permLine(a) : ''; return `<div class="chiprow"><span class="dchip tone-${a.t === 'غياب' ? 'bad' : a.t === 'إذن' ? 'warn' : 'none'}">${a.t}: ${fmtDate(a.s)}${d || a.r ? ' (' + [d, a.r ? esc(a.r) : ''].filter(Boolean).join('، ') + ')' : ''}</span><button data-e="rmabs" data-n="${a.s}">×</button></div>`; }).join('');
 }
 function vioList() {
   $('#vioList').innerHTML = ed.w.vio.map((v, n) => `<div class="ve"><div><b>${esc(v.type)}</b><br><small>${fmtDate(v.s)}${v.action ? '، ' + esc(v.action) : ''}</small>${v.detail ? `<p>${esc(v.detail)}</p>` : ''}</div><button data-e="rmvio" data-n="${n}">×</button></div>`).join('');
@@ -723,6 +721,7 @@ $('#editor').addEventListener('click', e => {
   if (k === 'status') { ed.w.status = ed.w.status === v ? '' : v; return paintEd(); }
   if (k === 'score') { const kk = +t.dataset.k; ed.w.scores[kk] = ed.w.scores[kk] === +v ? null : +v; return paintEd(); }
   if (k === 'abs') { const d = $('#aDate').value; if (!d) return toast('اختار التاريخ الأول'); const s = isoToSerial(d); const add = o => { ed.w.abs = ed.w.abs.filter(x => x.s !== s); ed.w.abs.push(Object.assign({ s, t: v, r: $('#aReason').value.trim() }, o || {})); $('#aReason').value = ''; absList(); toast(`اتسجل ${v}`); };
+    if (v === 'غياب') { askAbs(ed.w.name, { r: $('#aReason').value.trim() }).then(a => { if (a) add(a); }); return; }
     if (v === 'إذن') { askPerm(ed.w.name, { r: $('#aReason').value.trim() }).then(a => { if (a) add(a); }); return; } add(); return; }
   if (k === 'rmabs') { ed.w.abs = ed.w.abs.filter(x => x.s !== +t.dataset.n); return absList(); }
   if (k === 'addvio') { const type = $('#vType').value.trim(), d = $('#vDate').value; if (!type || !d) return toast('اكتب نوع المخالفة والتاريخ'); ed.w.vio.push({ s: isoToSerial(d), type, detail: $('#vDet').value.trim(), action: $('#vAct').value.trim() }); try { window.__EVAL_ASK && window.__EVAL_ASK(ed.w.name, ed.w.vio[ed.w.vio.length-1]); } catch (e) {} ['vType','vDet','vAct'].forEach(id => $('#' + id).value = ''); vioList(); return toast('اتسجلت المخالفة'); }
@@ -780,26 +779,57 @@ function fillAtt() {
     return `<button class="arow tone-${tone} ${t ? 'is' : 'pres'}" data-aw="${w.id}"><div class="chk">${t ? I.check : ''}</div><div class="wmain"><b>${esc(w.name)}</b><small>${esc(w.section)}</small></div>${t ? `<div class="stp">${t}</div>` : ''}</button>`; }).join('') || '<div class="card empty" style="padding:26px"><p style="margin:0">مفيش نتايج</p></div>';
 }
 const fmtExit = x => { const m = /^(\d{1,2}):(\d{2})$/.exec(x || ''); if (!m) return x || '—'; let h = +m[1]; const ap = h >= 12 ? 'م' : 'ص'; h = h % 12 || 12; return h + ':' + m[2] + ' ' + ap; };
+/* v36: الإذن بقى نوعين — «جاي متأخر» بوقت حضور، و«مروح بدري» بوقت خروج.
+   التسجيلات القديمة مفيهاش k وكانت دايمًا وقت خروج، فبتتقرا «مروح بدري» زي ما هي. */
+const PERM_LATE = 'late', PERM_EARLY = 'early';
+const permK = a => (a && a.k === PERM_LATE) ? PERM_LATE : PERM_EARLY;
+const permKind = a => permK(a) === PERM_LATE ? 'جاي متأخر' : 'مروح بدري';
+const permLine = a => a && a.t === 'إذن' ? permKind(a) + (a.x ? ' ' + fmtExit(a.x) : '') : '';
+/* v36: تسجيل الغياب بيسأل عن السبب، ولو مفيش سبب يتسجل «من غير استئذان» */
+function askAbs(name, old) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.className = 'dlg';
+    d.innerHTML = `<div class="box" role="dialog" aria-modal="true"><h3>غياب ${esc(name)}</h3><p>اكتب سبب الغياب. لو مفيش سبب سيبها فاضية، وهيتسجل «من غير استئذان».</p><label style="display:block;text-align:right;margin:8px 0 4px;font-size:13px">سبب الغياب (اختياري)</label><input class="fin" id="agR" type="text" placeholder="مثال: ظرف عائلي" value="${esc((old && old.r) || '')}" aria-label="سبب الغياب" autocomplete="off"><div class="row2"><button class="btn" data-d="ok" id="agOk" style="flex:1.5">تسجيل الغياب</button><button class="btn ghost2" data-d="no">إلغاء</button></div></div>`;
+    document.body.appendChild(d);
+    const inp = d.querySelector('#agR'), ok = d.querySelector('#agOk');
+    const sync = () => { ok.textContent = inp.value.trim() ? 'تسجيل الغياب' : 'من غير استئذان'; };
+    inp.addEventListener('input', sync); sync();
+    const done = v => { d.remove(); res(v); };
+    d.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.d;
+      if (k === 'ok') done({ r: inp.value.trim() || 'من غير استئذان' });
+      else if (k === 'no' || e.target === d) done(null); });
+    setTimeout(() => inp.focus(), 60);
+  });
+}
+/* v36: إذن بوقت حضور (جاي متأخر) أو وقت خروج (مروح بدري) + السبب، كلهم مطلوبين */
 function askPerm(name, old) {
   return new Promise(res => {
     const d = document.createElement('div'); d.className = 'dlg';
-    d.innerHTML = `<div class="box" role="dialog" aria-modal="true"><h3>إذن ${esc(name)}</h3><p>اكتب وقت الخروج والسبب، الاتنين لازم يتكتبوا.</p><label style="display:block;text-align:right;margin:8px 0 4px;font-size:13px">وقت الخروج</label><input class="fin" id="pgT" type="time" value="${esc((old && old.x) || '')}" aria-label="وقت الخروج"><label style="display:block;text-align:right;margin:10px 0 4px;font-size:13px">السبب</label><input class="fin" id="pgR" type="text" placeholder="مثال: ظرف عائلي" value="${esc((old && old.r) || '')}" aria-label="السبب" autocomplete="off"><div id="pgE" style="color:#e5484d;font-size:13px;min-height:18px;margin-top:6px"></div><div class="row2"><button class="btn" data-d="ok">تسجيل الإذن</button><button class="btn ghost2" data-d="no">إلغاء</button></div></div>`;
+    let pk = old && old.k === PERM_LATE ? PERM_LATE : PERM_EARLY;
+    d.innerHTML = `<div class="box" role="dialog" aria-modal="true"><h3>إذن ${esc(name)}</h3><p>اختار نوع الإذن، وبعدها الوقت والسبب، كلهم لازم يتكتبوا.</p><div class="seg2" id="pkSeg"><button type="button" data-pk="late">جاي متأخر</button><button type="button" data-pk="early">مروح بدري</button></div><label style="display:block;text-align:right;margin:8px 0 4px;font-size:13px" id="pkLab">وقت الخروج</label><input class="fin" id="pgT" type="time" value="${esc((old && old.x) || '')}" aria-label="وقت الإذن"><label style="display:block;text-align:right;margin:10px 0 4px;font-size:13px">السبب</label><input class="fin" id="pgR" type="text" placeholder="مثال: ظرف عائلي" value="${esc((old && old.r) || '')}" aria-label="السبب" autocomplete="off"><div id="pgE" style="color:#e5484d;font-size:13px;min-height:18px;margin-top:6px"></div><div class="row2"><button class="btn" data-d="ok" style="flex:1.5">تسجيل الإذن</button><button class="btn ghost2" data-d="no">إلغاء</button></div></div>`;
     document.body.appendChild(d);
+    const paint = () => { d.querySelectorAll('#pkSeg button').forEach(b => b.classList.toggle('on', b.dataset.pk === pk));
+      d.querySelector('#pkLab').textContent = pk === PERM_LATE ? 'وقت الحضور' : 'وقت الخروج'; };
+    paint();
     const done = v => { d.remove(); res(v); };
-    d.addEventListener('click', e => { const k = e.target.dataset && e.target.dataset.d;
+    d.addEventListener('click', e => {
+      const pb = e.target.closest('[data-pk]'); if (pb) { pk = pb.dataset.pk; return paint(); }
+      const k = e.target.dataset && e.target.dataset.d; if (!k) return;
       if (k === 'ok') { const x = d.querySelector('#pgT').value, r = d.querySelector('#pgR').value.trim();
-        if (!x) { d.querySelector('#pgE').textContent = 'اكتب وقت الخروج'; return; }
+        if (!x) { d.querySelector('#pgE').textContent = pk === PERM_LATE ? 'اكتب وقت الحضور' : 'اكتب وقت الخروج'; return; }
         if (!r) { d.querySelector('#pgE').textContent = 'اكتب السبب'; return; }
-        done({ x, r }); }
+        done({ x, r, k: pk }); }
       else if (k === 'no' || e.target === d) done(null); });
     setTimeout(() => d.querySelector('#pgT').focus(), 60);
   });
 }
 async function tapAtt(id) {
   const w = RAW.workers[id], s = isoToSerial(att.iso), old = w.abs.find(x => x.s === s), prev = JSON.stringify(w.abs);
+  const fresh = !(old && old.t === att.type);
   let extra = {};
-  if (att.type === 'إذن' && !(old && old.t === 'إذن')) { const a = await askPerm(w.name, null); if (!a) return; extra = a; }
-  w.abs = w.abs.filter(x => x.s !== s); if (!(old && old.t === att.type)) w.abs.push(Object.assign({ s, t: att.type }, extra));
+  if (fresh && att.type === 'غياب') { const a = await askAbs(w.name, null); if (!a) return; extra = a; }
+  if (fresh && att.type === 'إذن') { const a = await askPerm(w.name, null); if (!a) return; extra = a; }
+  w.abs = w.abs.filter(x => x.s !== s); if (fresh) w.abs.push(Object.assign({ s, t: att.type }, extra));
   const y = window.scrollY, removed = old && old.t === att.type; logAct(`${w.name}: ${removed ? 'إلغاء ' : ''}${att.type} ${att.iso}`); commit(); window.scrollTo(0, y);
   toast(removed ? 'اتشال تسجيل ' + w.name : w.name + ': ' + att.type, { label: 'تراجع', fn: () => { RAW.workers[id].abs = JSON.parse(prev); const y2 = window.scrollY; commit(); window.scrollTo(0, y2); } });
 }
@@ -848,12 +878,12 @@ function attReportCard(iso) {
   const A = by('غياب'), P = by('إذن'), L = by('إجازة'), present = total - A.length - P.length - L.length, pct = total ? Math.round(present / total * 100) : 0;
   const rec = w => w.abs.find(x => x.s === s) || {};
   const lrow = w => tr([{ h: esc(w.name), c: 'nm' }, esc(w.section), { h: esc(rec(w).r || '—'), c: 'mut' }]);
-  const prow = w => tr([{ h: esc(w.name), c: 'nm' }, { h: esc(fmtExit(rec(w).x)), c: 'nm' }, { h: esc(rec(w).r || '—'), c: 'mut' }]);
+  const prow = w => tr([{ h: esc(w.name), c: 'nm' }, { h: esc(rec(w).t === 'إذن' ? permKind(rec(w)) : '—'), c: 'nm' }, { h: esc(fmtExit(rec(w).x)), c: 'nm' }, { h: esc(rec(w).r || '—'), c: 'mut' }]);
   const lcols = [['العامل'], ['القسم', '32%'], ['السبب', '26%']];
-  const pcols = [['العامل', '34%'], ['وقت الخروج', '26%'], ['السبب']];
+  const pcols = [['العامل', '28%'], ['نوع الإذن', '22%'], ['الوقت', '18%'], ['السبب']];
   const lst = (title, arr, two) => { const isP = title === 'الإذن', row = isP ? prow : lrow, cols = isP ? pcols : lcols; if (!arr.length) return ''; if (isP) return H(`${title} (${arr.length})`) + tbl(cols, arr.map(row), '', 0).replace('class="rs-t"', 'class="rs-t perm"'); if (!two || arr.length < 2) return H(`${title} (${arr.length})`) + tbl(cols, arr.map(row), '', two ? 0 : undefined);
     const half = Math.ceil(arr.length / 2); return H(`${title} (${arr.length})`) + `<div class="rs-two">${tbl(cols, arr.slice(0, half).map(row), '', 0).replace('class="rs-t"', 'class="rs-t att"')}${tbl(cols, arr.slice(half).map(row), '', 0).replace('class="rs-t"', 'class="rs-t att"')}</div>`; };
-  const body = lst('الغياب', A, true) + lst('الإذن', P, true) + lst('الإجازات', L, true) + (A.length + P.length + L.length ? '' : '<div class="rs-ok">كل العمال حاضرين</div>');
+  const body = lst('الغياب', A, true) + lst('الإذن', P, false) + lst('الإجازات', L, true) + (A.length + P.length + L.length ? '' : '<div class="rs-ok">كل العمال حاضرين</div>');
   return sheetFrame({ tone: A.length ? 'warn' : 'ok', score: present, unit: 'حاضر من ' + total, pill: A.length ? 'غياب ' + A.length : 'الكل حاضر',
     ranks: [{ v: pct + '%', l: 'نسبة الحضور' }, { v: total, l: 'إجمالي العمال' }], tiles: [[A.length, 'غياب'], [P.length, 'إذن'], [L.length, 'إجازة'], [present, 'حاضر']],
     title: 'تقرير الحضور اليومي', name: fmtDate(s), tags: [total + ' عامل'], body });
@@ -974,7 +1004,7 @@ function detEvents(fromS, toS) {
   const sets = [RAW].concat(RAW.archive || []), seen = new Set(), ev = [], names = new Set();
   sets.forEach(data => (data.workers || []).forEach(w => { names.add(w.name); (w.abs || []).forEach(a => {
     if (!a || !Number.isFinite(a.s) || a.s < fromS || a.s > toS) return;
-    const k = [w.name, a.s, a.t, a.r || '', a.x || ''].join('|'); if (seen.has(k)) return; seen.add(k);
+    const k = [w.name, a.s, a.t, a.r || '', a.x || '', a.k || ''].join('|'); if (seen.has(k)) return; seen.add(k);
     ev.push({ name: w.name, a });
   }); }));
   ev.sort((x, y) => x.a.s - y.a.s || x.name.localeCompare(y.name, 'ar'));
@@ -982,7 +1012,7 @@ function detEvents(fromS, toS) {
 }
 function monthlyDetCard(fromS, toS, label) {
   const { ev, total } = detEvents(fromS, toS);
-  const det = a => [a.t === 'إذن' && a.x ? 'خروج ' + fmtExit(a.x) : '', a.r || ''].filter(Boolean).join(' · ') || '—';
+  const det = a => [a.t === 'إذن' ? permLine(a) : '', a.r || ''].filter(Boolean).join(' · ') || '—';
   const cnt = t => ev.filter(x => x.a.t === t).length, people = new Set(ev.map(x => x.name)).size, days = new Set(ev.map(x => Math.floor(x.a.s))).size;
   const body = H('التفاصيل بالترتيب الزمني') + tbl([['التاريخ', '22%', 'n'], ['العامل', '25%'], ['النوع', '12%'], ['السبب والتفاصيل']],
     ev.map(x => tr([{ h: shortDate(x.a.s), c: 'n' }, { h: esc(x.name), c: 'nm' }, esc(x.a.t), { h: esc(det(x.a)), c: 'mut' }])), 'لا توجد تسجيلات في الفترة دي', 0).replace('class="rs-t"', 'class="rs-t det"');
@@ -1029,7 +1059,7 @@ function absPeriodCard(fromS, toS, label) {
   const sets = [RAW].concat(RAW.archive || []), seen = new Set(), by = new Map(), names = new Set();
   sets.forEach(data => (data.workers || []).forEach(w => { names.add(w.name); (w.abs || []).forEach(x => {
     if (!x || !Number.isFinite(x.s) || x.s < fromS || x.s > toS) return;
-    const k = [w.name, x.s, x.t, x.r || '', x.x || ''].join('|'); if (seen.has(k)) return; seen.add(k);
+    const k = [w.name, x.s, x.t, x.r || '', x.x || '', x.k || ''].join('|'); if (seen.has(k)) return; seen.add(k);
     const o = by.get(w.name) || { name: w.name, section: w.section || '', a: 0, p: 0, l: 0 }; by.set(w.name, o);
     if (x.t === 'غياب') o.a++; else if (x.t === 'إذن') o.p++; else if (x.t === 'إجازة') o.l++;
   }); }));
@@ -1107,8 +1137,8 @@ function exportXlsx() {
   if (typeof XLSX === 'undefined') return toast('ملف xlsx.mini.min.js مش مرفوع على GitHub');
   const wb = XLSX.utils.book_new();
   const r1 = [['الاسم', 'القسم', 'الحالة', ...CRIT, 'المتوسط', 'القرار', 'الترتيب العام', 'غياب', 'إذن', 'إجازة', 'مخالفات', 'ملاحظات']].concat(D.workers.map(w => [w.name, w.section, w.status, ...w.scores.map(x => x == null ? '' : x), w.avg == null ? '' : w.avg, TONE_LABEL[w.tone], w.rank || '', w.cntAbs, w.cntPerm, w.cntLeave, w.cntVio, w.note || '']));
-  const r2 = [['العامل', 'القسم', 'التاريخ', 'النوع', 'السبب']], r3 = [['العامل', 'القسم', 'التاريخ', 'نوع المخالفة', 'التفاصيل', 'الإجراء']];
-  D.workers.forEach(w => { w.abs.slice().sort((x, y) => x.s - y.s).forEach(x => r2.push([w.name, w.section, fmtDate(x.s), x.t, x.r || ''])); w.vio.slice().sort((x, y) => x.s - y.s).forEach(x => r3.push([w.name, w.section, fmtDate(x.s), x.type, x.detail || '', x.action || ''])); });
+  const r2 = [['العامل', 'القسم', 'التاريخ', 'النوع', 'نوع الإذن', 'الوقت', 'السبب']], r3 = [['العامل', 'القسم', 'التاريخ', 'نوع المخالفة', 'التفاصيل', 'الإجراء']];
+  D.workers.forEach(w => { w.abs.slice().sort((x, y) => x.s - y.s).forEach(x => r2.push([w.name, w.section, fmtDate(x.s), x.t, x.t === 'إذن' ? permKind(x) : '', x.t === 'إذن' ? (x.x || '') : '', x.r || ''])); w.vio.slice().sort((x, y) => x.s - y.s).forEach(x => r3.push([w.name, w.section, fmtDate(x.s), x.type, x.detail || '', x.action || ''])); });
   [['التقييم', r1], ['الغياب', r2], ['المخالفات', r3]].forEach(p => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(p[1]), p[0]));
   const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' });
   download(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), `تقييم عمال التجهيز ${D.month}.xlsx`); toast('اتصدّر ملف Excel');
@@ -1154,7 +1184,7 @@ async function attAllPresent() {
 }
 function attCopyYest() {
   const s = isoToSerial(att.iso), y = isoToSerial(shiftISO(att.iso, -1)), snap = JSON.stringify(RAW); let n = 0;
-  RAW.workers.forEach(w => { const o = w.abs.find(x => x.s === y); if (o && !w.abs.some(x => x.s === s)) { w.abs.push({ s, t: o.t, r: o.r, x: o.x }); n++; } });
+  RAW.workers.forEach(w => { const o = w.abs.find(x => x.s === y); if (o && !w.abs.some(x => x.s === s)) { w.abs.push({ s, t: o.t, r: o.r, x: o.x, k: o.k }); n++; } });
   if (!n) return toast('مفيش غياب مسجل أمس يتنسخ');
   logAct('نسخ ' + n + ' تسجيل من أمس'); commit(); toast(`اتنسخ ${n} تسجيل من أمس`, { label: 'تراجع', fn: () => { RAW = JSON.parse(snap); commit(); } });
 }
@@ -1207,7 +1237,6 @@ $('#editBtn').innerHTML = I.edit;
 $('#bSave').addEventListener('click', doSave); $('#bWa').addEventListener('click', doShare); $('#bCopy').addEventListener('click', doCopy);
 $('#back').innerHTML = I.back; if ($('#wpBack')) { $('#wpBack').innerHTML = I.back; $('#wpBack').addEventListener('click', closeWorkerPage); } $('.gear').insertAdjacentHTML('afterbegin', I.gear); $('#zoomBtn').innerHTML = I.zoom + '<span>تكبير</span>'; $('#vioGo').textContent = '';
 $('#bSave').insertAdjacentHTML('afterbegin', I.dl); $('#bWa').insertAdjacentHTML('afterbegin', I.wa); $('#bCopy').insertAdjacentHTML('afterbegin', I.copy);
-document.querySelectorAll('.nav button').forEach(b => b.insertAdjacentHTML('afterbegin', I[b.dataset.icon]));
 
 try { applyTheme(localStorage.getItem('twh_theme') || 'light'); } catch (e) {}
 try { const ttBtn = document.getElementById('tt'); if (ttBtn) ttBtn.addEventListener('click', () => { const light = document.documentElement.dataset.theme === 'light'; setTheme(light ? 'dark' : 'light'); }); syncThemeBtn(); } catch (e) {}
@@ -1216,75 +1245,28 @@ window.__booted = true;
 try { showLock(); } catch (e) {}
 window.__app = { get D() { return D; }, preRows, preDefaultMonth, printSheets, workerCard, reportCard, absReportCard, withMonth, get RAW() { return RAW; }, parseWorkbook, enrich };
 
-/* v31: التبديل بين الأقسام بالسحب الأفقي */
+/* v36: مفيش قايمة جانبية ولا بكرة — التنقل بين الأقسام بالسحب يمين وشمال بس.
+   السحب اللي يغيّر القسم بيمنع الضغطة اللي بعده (عشان ما يفتحش ملف عامل بالغلط). */
 (function initTabSwipe(){
   const ORDER = ['list','att','vio','eval','rep'];
   const host = document.querySelector('main.wrap'); if (!host) return;
-  let sx = null, sy = null, t0 = 0, rolling = false;
-  host.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; sx = e.clientX; sy = e.clientY; t0 = Date.now(); rolling = false; }, { passive: true });
-  host.addEventListener('pointermove', e => {
-    if (sx == null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy;
-    if (!rolling) {
-      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-      rolling = true; showWheel();
-    }
-    wheelLayout(-dx * 0.45);
+  let sx = null, sy = null, t0 = 0, swipedAt = 0;
+  document.addEventListener('click', e => {
+    if (swipedAt && Date.now() - swipedAt < 450) { swipedAt = 0; e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  host.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    sx = e.clientX; sy = e.clientY; t0 = Date.now();
   }, { passive: true });
   host.addEventListener('pointerup', e => {
     if (sx == null) return;
-    const dx = e.clientX - sx, dy = e.clientY - sy, dt = Date.now() - t0; sx = null; rolling = false;
-    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4 || dt > 1600) { hideWheel(); wheelLayout(0); return; }
-    const i = ORDER.indexOf(state.tab); if (i < 0) { hideWheel(); return; }
+    const dx = e.clientX - sx, dy = e.clientY - sy, dt = Date.now() - t0; sx = null;
+    if (Math.abs(dx) < 56 || Math.abs(dx) < Math.abs(dy) * 1.4 || dt > 1600) return;
+    const i = ORDER.indexOf(state.tab); if (i < 0) return;
     const j = ((i + (dx > 0 ? 1 : -1)) % ORDER.length + ORDER.length) % ORDER.length;
-    setTab(ORDER[j]);
-    setTimeout(hideWheel, 240);
+    swipedAt = Date.now(); setTab(ORDER[j]);
   }, { passive: true });
-  host.addEventListener('pointercancel', () => { sx = null; rolling = false; hideWheel(); wheelLayout(0); }, { passive: true });
-})();
-
-/* v32: العجلة الدوّارة على الحافة اليمنى — أيقونة واحدة ظاهرة، اللف يغيّر القسم */
-const WHEEL = ['att','list','vio','eval','rep'], WSTEP = 40;
-let wbtns = [], wDragging = false, wStartY = null, wLastDy = 0, wMoved = false;
-function wheelTab(){ return state.tab === 'pre' ? 'rep' : (WHEEL.indexOf(state.tab) >= 0 ? state.tab : 'list'); }
-function wheelLayout(extra){
-  if (!wbtns.length) return;
-  if (document.querySelector('.nav').classList.contains('show')) return;
-  const act = WHEEL.indexOf(wheelTab());
-  wbtns.forEach(b => {
-    const i = WHEEL.indexOf(b.dataset.tab);
-    const ang = (i - act) * WSTEP + (extra || 0);
-    b.style.transform = 'translate(-50%,-50%) rotate(' + ang + 'deg) translateX(calc(var(--r) * -1)) rotate(' + (-ang) + 'deg)';
-    b.style.opacity = i === act ? '1' : '0';
-    b.classList.toggle('on', i === act);
-  });
-}
-function stepWheel(dir){
-  const base = WHEEL.indexOf(wheelTab());
-  const n = WHEEL.length;
-  setTab(WHEEL[((base + dir) % n + n) % n]);
-}
-function showWheel(){ const n = document.querySelector('.nav'); if (!n) return; n.classList.add('show'); wbtns.forEach(b => { b.style.transform = ''; b.style.opacity = ''; b.classList.toggle('on', b.dataset.tab === wheelTab()); }); }
-function hideWheel(){ const n = document.querySelector('.nav'); if (!n) return; n.classList.remove('show'); wheelLayout(0); }
-(function initWheel(){
-  const nav = document.querySelector('.nav'); if (!nav) return;
-  wbtns = Array.prototype.slice.call(nav.querySelectorAll('button'));
-  wheelLayout(0);
-  /* v33: البكرة ليها لسان ثابت — دوس عليه تفتح، دوس بره تقفل، اسحب لف */
-  nav.addEventListener('click', e => {
-    if (wMoved) { wMoved = false; return; }
-    if (e.target.closest('button[data-tab]')) { setTimeout(hideWheel, 220); return; }
-    if (nav.classList.contains('show')) hideWheel(); else showWheel();
-  });
-  document.addEventListener('pointerdown', e => { if (nav.classList.contains('show') && !nav.contains(e.target)) hideWheel(); }, { passive: true });
-  nav.addEventListener('pointerdown', e => { if (nav.classList.contains('show')) return; wStartY = e.clientY; wMoved = false; wLastDy = 0; nav.classList.add('dragging'); try { nav.setPointerCapture(e.pointerId); } catch (x) {} }, { passive: true });
-  nav.addEventListener('pointermove', e => { if (wStartY == null) return; wLastDy = e.clientY - wStartY; if (Math.abs(wLastDy) > 7) wMoved = true; wheelLayout(-wLastDy * 1.15); }, { passive: true });
-  const wEnd = () => {
-    if (wStartY == null) return; const dy = wLastDy; wStartY = null; nav.classList.remove('dragging');
-    if (Math.abs(dy) > 34) { stepWheel(dy < 0 ? 1 : -1); setTimeout(hideWheel, 460); } else wheelLayout(0);
-  };
-  nav.addEventListener('pointerup', wEnd, { passive: true });
-  nav.addEventListener('pointercancel', () => { wStartY = null; wMoved = false; nav.classList.remove('dragging'); wheelLayout(0); }, { passive: true });
+  host.addEventListener('pointercancel', () => { sx = null; }, { passive: true });
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

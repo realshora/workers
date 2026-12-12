@@ -8,15 +8,15 @@
 <meta name="color-scheme" content="light dark">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <script>try{var m=localStorage.getItem("twh_theme")||"light",l=m==="light"||(m==="auto"&&matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.dataset.theme=l?"light":"dark";var tc=document.querySelector('meta[name=theme-color]');if(tc)tc.setAttribute("content",l?"#EFE4D1":"#0E1A2B");}catch(e){}</script>
-<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-500-normal.woff2?v=34">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-700-normal.woff2?v=34">
-<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-800-normal.woff2?v=34">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-500-normal.woff2?v=36">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-700-normal.woff2?v=36">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="tajawal-arabic-800-normal.woff2?v=36">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="stylesheet" href="style.css?v=34">
+<link rel="stylesheet" href="style.css?v=36">
 </head>
 <body>
 <script>
@@ -36,13 +36,6 @@ window.hardRefresh=async function(){try{var rs=await navigator.serviceWorker.get
   <section id="v-data" class="hide"></section>
   <section id="v-eval" class="hide"></section>
 </main>
-<nav class="nav">
-  <button data-tab="list" data-icon="users" class="on"><span>العمال</span></button>
-  <button data-tab="att" data-icon="cal"><span>الحضور</span></button>
-  <button data-tab="vio" data-icon="flag"><span>المخالفات</span></button>
-  <button data-tab="eval" data-icon="trophy"><span>التقييم</span></button>
-  <button data-tab="rep" data-icon="doc"><span>التقارير</span></button>
-</nav>
 <div id="vioBar" class="hide"><button class="btn" id="vioGo"></button></div>
 <div class="wpage hide" id="wpage"><div class="wp-bar"><button class="wp-back" id="wpBack" aria-label="رجوع"></button><h2 id="wpTitle"></h2></div><div class="wp-body" id="wpBody"></div></div>
 <div class="page" id="page">
@@ -71,10 +64,10 @@ setTimeout(out,1250);
 setTimeout(finish,1950);
 setTimeout(function(){if(!window.__booted)document.getElementById('fixbtn').classList.remove('hide');},3000);})();
 </script>
-<script src="xlsx.mini.min.js?v=34"></script>
-<script src="html-to-image.js?v=34"></script>
-<script src="data.js?v=34"></script>
-<script src="app.js?v=35"></script>
-<script src="eval.js?v=35"></script>
+<script src="xlsx.mini.min.js?v=36"></script>
+<script src="html-to-image.js?v=36"></script>
+<script src="data.js?v=36"></script>
+<script src="app.js?v=36"></script>
+<script src="eval.js?v=36"></script>
 </body>
 </html>
