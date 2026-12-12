@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '38';
+const VER = '39';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -485,7 +485,7 @@ function renderData() {
   const pinHtml = `<div class="card info"><h3>قفل التطبيق</h3><p>${hasPin ? 'القفل شغال: التطبيق بيطلب الرقم السري عند الفتح وبعد ما تسيبه دقيقتين.' : 'اختياري: رقم سري من 4 أرقام لفتح التطبيق. بيحمي من الاستخدام العادي، مش تشفير كامل. لو نسيته مفيش استرجاع غير مسح بيانات التطبيق، فاحفظ نسخة احتياطية الأول.'}</p><div class="row2">${hasPin ? '<button class="btn ghost2" data-act="pinon">تغيير الرقم</button><button class="btn danger" data-act="pinoff">إلغاء القفل</button>' : '<button class="btn" data-act="pinon">تفعيل القفل</button>'}</div></div>`;
   el.innerHTML = `<div class="card info"><h3>المظهر</h3><div class="seg2">${[['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']].map(x => `<button data-th="${x[0]}" class="${tm === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div></div>
     <div class="card info"><h3>الشهر الحالي</h3><input class="fin" id="monthIn" aria-label="اسم الشهر" value="${esc(D.month)}" placeholder="مثال: ديسمبر 2026"><p style="margin-top:10px">${D.workers.length} عامل، ${D.sections.length} أقسام<br>آخر تعديل: ${esc(D.importedAt || '—')}</p><div class="row2"><button class="btn" data-act="newmonth">بدء شهر جديد</button></div></div>${arcHtml}
-    <div class="card info"><h3>نسخة احتياطية</h3><p>كل تعديلاتك بتتخزن على موبايلك. النسخة دي بتحفظ العمال وتاب التقييم مع بعض في ملف واحد. احفظ نسخة من وقت للتاني عشان لو اتمسحت بيانات المتصفح أو غيرت الموبايل.</p><div class="row2"><button class="btn" data-act="backup">حفظ نسخة احتياطية</button><button class="btn ghost2" data-act="restore">استرجاع نسخة</button><button class="btn ghost2" data-act="xlsx">تصدير إلى Excel</button></div></div>
+    <div class="card info"><h3>نسخة احتياطية</h3><p>كل تعديلاتك بتتخزن على موبايلك. النسخة دي بتحفظ العمال وتاب التقييم مع بعض في ملف واحد. احفظ نسخة من وقت للتاني عشان لو اتمسحت بيانات المتصفح أو غيرت الموبايل.</p><div class="row2"><button class="btn" data-act="backup">حفظ نسخة احتياطية</button><button class="btn ghost2" data-act="restore">استرجاع نسخة</button><button class="btn ghost2" data-act="xlsx">تصدير إلى Excel</button></div><div class="row2" style="margin-top:8px"><button class="btn ghost2" data-act="checkbak">فحص نسخة احتياطية</button></div><p style="margin-top:8px;font-size:12.5px;color:var(--muted)">الفحص بيقرا الملف ويعرضلك اللي جواه بس. مفيش أي حاجة بتتغير على الموبايل.</p></div>
     ${pinHtml}
     <div class="card info"><h3>سجل التعديلات</h3><p>مين غيّر إيه ومتى (آخر 300 عملية).</p><div class="row2"><button class="btn ghost2" data-act="log">عرض السجل</button></div></div>
     <div class="card info"><h3>تحديث التطبيق</h3><p>الإصدار ${VER}. لو التطبيق مش بيتحدث أو في حاجة مش شغالة، دوس الزرار وهيحمّل آخر نسخة. بياناتك مش بتتمسح.</p><div class="row2"><button class="btn ghost2" data-act="refreshapp">تحديث التطبيق لآخر نسخة</button><button class="btn ghost2" data-act="check">فحص ملفات التطبيق</button></div></div>
@@ -695,6 +695,89 @@ async function importFile(file) {
     if (evIn) { try { if (window.__EVAL_RENDER) window.__EVAL_RENDER(); } catch (e) {} toast('اترجعت النسخة: العمال والتقييم' + extra); }
     else toast('اترجعت نسخة العمال. النسخة دي مفيهاش بيانات التقييم' + extra);
   } catch (e) { console.error(e); toast(e.message || 'مقدرتش أقرا الملف'); }
+}
+
+/* v39: فحص نسخة احتياطية — قراءة بس. مفيش أي كتابة ولا تغيير في بيانات الجهاز. */
+function pickBackupForCheck() {
+  let inp = document.getElementById('checkfile');
+  if (!inp) {
+    inp = document.createElement('input'); inp.type = 'file'; inp.id = 'checkfile'; inp.accept = '.json'; inp.hidden = true;
+    document.body.appendChild(inp);
+    inp.addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) checkBackupFile(f); });
+  }
+  inp.click();
+}
+const serialOk = v => typeof v === 'number' && v > 20000 && v < 80000;
+function analyseBackup(o) {
+  const rep = { issues: [], warnings: [], c: null, eval: null, month: null, unified: false, legacy: false };
+  let named = 0, noName = 0, photo = 0, abs = 0, perm = 0, leave = 0, vio = 0, badAbs = 0, badVio = 0, badScores = 0;
+  const seen = {}, dup = [];
+  o.workers.forEach(w => {
+    if (!w || typeof w !== 'object' || !w.name) { noName++; return; }
+    named++;
+    const nm = String(w.name).trim();
+    if (seen[nm]) dup.push(nm); else seen[nm] = 1;
+    if (typeof w.photo === 'string' && w.photo.indexOf('data:image') === 0) photo++;
+    if (!Array.isArray(w.scores) || w.scores.length !== 8) badScores++;
+    (Array.isArray(w.abs) ? w.abs : []).forEach(a => { if (!a || !serialOk(a.s)) { badAbs++; return; } if (a.t === 'غياب') abs++; else if (a.t === 'إذن') perm++; else if (a.t === 'إجازة') leave++; });
+    (Array.isArray(w.vio) ? w.vio : []).forEach(v => { if (!v || !serialOk(v.s)) { badVio++; return; } vio++; });
+  });
+  rep.c = { named, noName, photo, abs, perm, leave, vio, badAbs, badVio, badScores, archive: Array.isArray(o.archive) ? o.archive.length : 0, dup: dup.length };
+  rep.month = typeof o.month === 'string' && o.month.trim() ? o.month.trim() : null;
+  rep.unified = !!(o.ev && typeof o.ev === 'object' && !Array.isArray(o.ev));
+  rep.legacy = !o.ev;
+  if (rep.unified) {
+    const ev = o.ev;
+    const inc = Array.isArray(ev.incidents) ? ev.incidents : [];
+    const incOk = inc.filter(x => x && typeof x === 'object' && typeof x.name === 'string' && serialOk(x.s)).length;
+    rep.eval = { roles: ev.roles && typeof ev.roles === 'object' ? Object.keys(ev.roles).length : 0,
+      incidents: incOk,
+      assign: ev.assign && typeof ev.assign === 'object' ? Object.keys(ev.assign).length : 0,
+      minDays: typeof ev.minDays === 'number' ? ev.minDays : null };
+    if (inc.length > incOk) rep.issues.push((inc.length - incOk) + ' واقعة في التقييم ناقصة أو مش مفهومة — هتتجاهل.');
+    if (!rep.eval.roles && !rep.eval.incidents && !rep.eval.assign) rep.warnings.push('بيانات التقييم جوه الملف فاضية — زي ما هي على الجهاز دلوقتي.');
+  }
+  if (!named) rep.issues.push('مفيش ولا عامل باسم صحيح.');
+  if (noName) rep.issues.push(noName + ' سجل من غير اسم — هيتجاهل وقت الاسترجاع.');
+  if (badAbs) rep.issues.push(badAbs + ' تسجيل غياب أو إذن أو إجازة بتاريخ غير مفهوم.');
+  if (badVio) rep.issues.push(badVio + ' مخالفة بتاريخ غير مفهوم.');
+  if (badScores) rep.issues.push(badScores + ' عامل تقييمه ناقص (المفروض 8 معايير).');
+  if (dup.length) rep.warnings.push('أسماء مكررة: ' + dup.slice(0, 3).map(esc).join('، ') + (dup.length > 3 ? ' وغيرهم' : '') + '.');
+  try { enrich(sanitize(JSON.parse(JSON.stringify(o)))); }
+  catch (e) { rep.issues.push('شكل البيانات جوه الملف مش مفهوم للتطبيق.'); }
+  rep.level = rep.issues.length ? (named ? 'warn' : 'bad') : 'ok';
+  return rep;
+}
+async function checkBackupFile(file) {
+  const rep = { name: file.name, kb: Math.max(1, Math.round(file.size / 1024)), issues: [], warnings: [], c: null, eval: null, month: null, unified: false, legacy: false, level: 'bad', verdict: 'ملف مش سليم: مش هينفع تسترجع منه' };
+  let o = null;
+  try { o = JSON.parse(await file.text()); }
+  catch (e) { rep.issues.push('الملف مش نسخة احتياطية سليمة: محتواه مش JSON — غالبًا التحميل مكملش أو الملف مش ملف نسخة.'); return showCheckReport(rep); }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) { rep.issues.push('محتوى الملف مش نسخة احتياطية.'); return showCheckReport(rep); }
+  if (!Array.isArray(o.workers) && o.roles && o.assign) { rep.issues.push('ده ملف تاب التقييم لوحده. نسخة العمال بتتحفظ من الإعدادات ← نسخة احتياطية.'); return showCheckReport(rep); }
+  if (!Array.isArray(o.workers)) { rep.issues.push('الملف مفيهوش قائمة عمال.'); return showCheckReport(rep); }
+  Object.assign(rep, analyseBackup(o));
+  rep.verdict = rep.level === 'ok' ? (rep.unified ? 'نسخة كاملة حديثة: العمال + بيانات التقييم' : 'نسخة عمال قديمة: من غير بيانات التقييم') : (rep.level === 'warn' ? 'نسخة ناقصة: تشتغل بس فيها سجلات هتتجاهل' : 'ملف مش سليم: مش هينفع تسترجع منه');
+  return showCheckReport(rep);
+}
+function showCheckReport(rep) {
+  const tone = rep.level === 'ok' ? 'var(--ok)' : rep.level === 'warn' ? 'var(--warn)' : 'var(--bad)';
+  const cur = D ? (D.workers.length + ' عامل · ' + (D.month || 'من غير شهر')) : 'مفيش بيانات';
+  const line = (k, v) => `<div class="chiprow" style="justify-content:space-between;gap:10px"><span style="color:var(--muted);font-size:12.5px">${k}</span><b style="font-size:13px">${v}</b></div>`;
+  const box = (title, inner, extra) => `<div class="card info" style="margin-bottom:10px${extra || ''}"><h3>${title}</h3>${inner}</div>`;
+  const counts = rep.c ? box('اللي جوه الملف',
+    line('عمال باسم صحيح', rep.c.named) + line('صور', rep.c.photo) + line('غياب', rep.c.abs) + line('أذونات', rep.c.perm) + line('إجازات', rep.c.leave) + line('مخالفات', rep.c.vio) + line('شهور سابقة', rep.c.archive) + (rep.month ? line('الشهر', esc(rep.month)) : '')) : '';
+  const evBox = rep.eval ? box('بيانات تاب التقييم', line('أدوار', rep.eval.roles) + line('وقائع', rep.eval.incidents) + line('تقييم مخالفات', rep.eval.assign) + (rep.eval.minDays ? line('أقل أيام حضور', rep.eval.minDays) : '')) : '';
+  const issues = rep.issues.length ? `<div class="card info" style="margin-bottom:10px"><h3 style="color:${tone}">مشاكل</h3>${rep.issues.map(x => `<p style="margin:6px 0">• ${esc(x)}</p>`).join('')}</div>` : '';
+  const warns = rep.warnings.length ? `<div class="card info" style="margin-bottom:10px"><h3>ملاحظات</h3>${rep.warnings.map(x => `<p style="margin:6px 0">• ${esc(x)}</p>`).join('')}</div>` : '';
+  const after = rep.c && rep.c.named ? box('لو استرجعتها', `<p>هتستبدل اللي على الجهاز دلوقتي (${esc(cur)}) بـ ${rep.c.named} عامل${rep.month ? ' من ' + esc(rep.month) : ''}${rep.unified ? ' ومعاهم بيانات التقييم' : '، وبيانات التقييم الحالية هتفضل زي ما هي'}.</p>`) : '';
+  $('#editor').innerHTML = `<div class="pbar"><button class="back" data-e="cancel" aria-label="رجوع">${I.back}</button><h2>فحص نسخة احتياطية</h2></div>
+    <div class="ebody">
+      <div class="card info" style="margin-bottom:10px"><h3 style="color:${tone}">${esc(rep.verdict)}</h3><p style="margin-top:8px">${esc(rep.name)} · ${rep.kb} كيلوبايت</p></div>
+      ${issues}${counts}${evBox}${warns}${after}
+      <div class="card info"><h3>الفحص قراءة بس</h3><p>الملف بيتقرا على الموبايل ومش بيتغير ومش بيتبعت لحد. الاسترجاع لسه محتاج تدوس «استرجاع نسخة» بنفسك.</p></div>
+    </div>`;
+  ed = { chk: true }; $('#editor').classList.add('show'); $('#editor').scrollTop = 0; history.pushState({ e: 1 }, '');
 }
 
 /* ---------------- تعديل البيانات من التطبيق ---------------- */
@@ -1267,6 +1350,7 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'import' || t.dataset.act === 'restore') return $('#file').click();
   if (t.dataset.act === 'add') return openEditor(-1);
   if (t.dataset.act === 'check') return checkFiles();
+  if (t.dataset.act === 'checkbak') return pickBackupForCheck();
   if (t.dataset.act === 'refreshapp') return window.hardRefresh && window.hardRefresh();
   if (t.dataset.act === 'backup') { const ev0 = evalSnap(); const payload = Object.assign({}, RAW, { backupV: 2, ev: ev0 }); const b = new Blob([JSON.stringify(payload)], { type: 'application/json' }); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = `نسخة ملفات العمال ${todayISO()}.json`; document.body.appendChild(l); l.click(); l.remove(); RAW.lastBackup = todayISO(); save(RAW); renderList(); return toast(ev0 ? 'اتحفظت نسخة كل البيانات: العمال والتقييم' : 'اتحفظت النسخة الاحتياطية'); }
   if (t.dataset.act === 'newmonth') { ask({ title: 'بدء شهر جديد', text: 'اكتب اسم الشهر الجديد.', input: 'مثال: ديسمبر 2026', ok: 'التالي' }).then(m => { if (!m) return; ask({ title: 'تأكيد', text: 'الشهر الحالي هيتحفظ في "الشهور السابقة" والغياب والمخالفات والتقييمات هتتصفّر لكل العمال. الأفضل تحفظ نسخة احتياطية الأول.', ok: 'ابدأ الشهر الجديد', danger: true }).then(ok => { if (!ok) return; RAW.archive = (RAW.archive || []).concat([snapshotOf(RAW)]).slice(-24); logAct('بدء شهر ' + m + ' (اتحفظ شهر ' + RAW.month + ')'); RAW.month = m; RAW.workers.forEach(w => { w.abs = []; w.vio = []; w.hist = []; w.scores = Array(8).fill(null); }); commit('اتحفظ الشهر القديم وبدأ الشهر الجديد'); }); }); return; }
