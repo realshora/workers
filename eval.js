@@ -377,7 +377,7 @@ function renderSettings(el, d) {
   </div>
   <div class="card info" style="margin-bottom:10px">
     <h3>نسخة احتياطية</h3>
-    <p>تقييمات المخالفات وإعدادات المعايير بس. بيانات العمال نفسها مش بتتغير.</p>
+    <p>الأدوار والوقائع وتقييمات المخالفات وإعدادات المعايير. النسخة دي بقت جوه نسخة العمال كمان، والزرارين دول للنسخ والاسترجاع لوحدهم.</p>
     <div style="display:flex;gap:8px;margin-top:10px">
       <button class="btn" data-eval="export" style="flex:1;font-size:13px">تصدير</button>
       <button class="btn ghost2" data-eval="import" style="flex:1;font-size:13px">استرجاع</button>

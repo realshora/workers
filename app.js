@@ -2,10 +2,11 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '37';
+const VER = '38';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
+const LS_EVAL = 'twh_eval_v1';   /* v38: مفتاح بيانات تاب التقييم (نفس الاسم اللي eval.js بيستخدمه) */
 const CRIT = ['جودة الشغل','الإنتاجية','المعرفة الفنية','الالتزام والانضباط','السلامة والنظافة','الحفاظ على الخامات والمعدات','التعاون والسلوك','المبادرة والتطور'];
 const HUES = ['#6366F1','#0EA5E9','#14B8A6','#F59E0B','#EC4899','#8B5CF6','#22C55E'];
 const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -484,7 +485,7 @@ function renderData() {
   const pinHtml = `<div class="card info"><h3>قفل التطبيق</h3><p>${hasPin ? 'القفل شغال: التطبيق بيطلب الرقم السري عند الفتح وبعد ما تسيبه دقيقتين.' : 'اختياري: رقم سري من 4 أرقام لفتح التطبيق. بيحمي من الاستخدام العادي، مش تشفير كامل. لو نسيته مفيش استرجاع غير مسح بيانات التطبيق، فاحفظ نسخة احتياطية الأول.'}</p><div class="row2">${hasPin ? '<button class="btn ghost2" data-act="pinon">تغيير الرقم</button><button class="btn danger" data-act="pinoff">إلغاء القفل</button>' : '<button class="btn" data-act="pinon">تفعيل القفل</button>'}</div></div>`;
   el.innerHTML = `<div class="card info"><h3>المظهر</h3><div class="seg2">${[['dark', 'داكن'], ['light', 'فاتح'], ['auto', 'تلقائي']].map(x => `<button data-th="${x[0]}" class="${tm === x[0] ? 'on' : ''}">${x[1]}</button>`).join('')}</div></div>
     <div class="card info"><h3>الشهر الحالي</h3><input class="fin" id="monthIn" aria-label="اسم الشهر" value="${esc(D.month)}" placeholder="مثال: ديسمبر 2026"><p style="margin-top:10px">${D.workers.length} عامل، ${D.sections.length} أقسام<br>آخر تعديل: ${esc(D.importedAt || '—')}</p><div class="row2"><button class="btn" data-act="newmonth">بدء شهر جديد</button></div></div>${arcHtml}
-    <div class="card info"><h3>نسخة احتياطية</h3><p>كل تعديلاتك بتتخزن على موبايلك. احفظ نسخة من وقت للتاني عشان لو اتمسحت بيانات المتصفح أو غيرت الموبايل.</p><div class="row2"><button class="btn" data-act="backup">حفظ نسخة احتياطية</button><button class="btn ghost2" data-act="restore">استرجاع نسخة</button><button class="btn ghost2" data-act="xlsx">تصدير إلى Excel</button></div></div>
+    <div class="card info"><h3>نسخة احتياطية</h3><p>كل تعديلاتك بتتخزن على موبايلك. النسخة دي بتحفظ العمال وتاب التقييم مع بعض في ملف واحد. احفظ نسخة من وقت للتاني عشان لو اتمسحت بيانات المتصفح أو غيرت الموبايل.</p><div class="row2"><button class="btn" data-act="backup">حفظ نسخة احتياطية</button><button class="btn ghost2" data-act="restore">استرجاع نسخة</button><button class="btn ghost2" data-act="xlsx">تصدير إلى Excel</button></div></div>
     ${pinHtml}
     <div class="card info"><h3>سجل التعديلات</h3><p>مين غيّر إيه ومتى (آخر 300 عملية).</p><div class="row2"><button class="btn ghost2" data-act="log">عرض السجل</button></div></div>
     <div class="card info"><h3>تحديث التطبيق</h3><p>الإصدار ${VER}. لو التطبيق مش بيتحدث أو في حاجة مش شغالة، دوس الزرار وهيحمّل آخر نسخة. بياناتك مش بتتمسح.</p><div class="row2"><button class="btn ghost2" data-act="refreshapp">تحديث التطبيق لآخر نسخة</button><button class="btn ghost2" data-act="check">فحص ملفات التطبيق</button></div></div>
@@ -597,6 +598,9 @@ function ask(o) {
 
 /* ---------------- استيراد وتخزين ---------------- */
 function save(raw) { try { localStorage.setItem(LS, JSON.stringify(raw)); } catch (e) { toast('مقدرتش أحفظ البيانات على الجهاز'); } }
+/* v38: نسخة احتياطية واحدة = بيانات العمال + بيانات تاب التقييم (المفتاح twh_eval_v1). */
+function evalSnap() { try { return (window.__EVAL && window.__EVAL.store) ? window.__EVAL.store() : null; } catch (e) { return null; } }
+function applyEvalSnap(o) { try { if (o && typeof o === 'object' && window.__EVAL && window.__EVAL.put) { window.__EVAL.put(o); if (window.__EVAL_RENDER) window.__EVAL_RENDER(); return true; } } catch (e) {} return false; }
 const now = () => new Date().toLocaleString('en-GB', { hour12: false }).slice(0, 17);
 const avgOfScores = sc => (sc && sc.length === 8 && sc.every(x => typeof x === 'number')) ? Math.round(sc.reduce((p, q) => p + q, 0) / 8 * 100 + 1e-7) / 100 : null;
 function curMonthRange() { const n = new Date(); const a = Math.round(Date.UTC(n.getFullYear(), n.getMonth(), 1) / 864e5) + 25569, b = Math.round(Date.UTC(n.getFullYear(), n.getMonth() + 1, 1) / 864e5) + 25569; return [a, b]; }
@@ -635,20 +639,61 @@ function refreshPage() {
   setShot(workerCard(w)); $('#ptitle').textContent = w.name; cur.file = `تقييم ${w.name} - ${D.month}`; cur.blob = null;
   setTimeout(() => getBlob().catch(() => {}), 450);
 }
+function evSanitize(o) {
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+  const out = {};
+  if (o.roles && typeof o.roles === 'object' && !Array.isArray(o.roles)) out.roles = o.roles;
+  if (Array.isArray(o.incidents)) out.incidents = o.incidents.filter(x => x && typeof x === 'object' && typeof x.name === 'string' && typeof x.s === 'number');
+  if (Array.isArray(o.map)) out.map = o.map.filter(x => x && typeof x.c === 'number' && Array.isArray(x.kw));
+  if (o.assign && typeof o.assign === 'object' && !Array.isArray(o.assign)) out.assign = o.assign;
+  if (typeof o.minDays === 'number' && o.minDays > 0 && o.minDays <= 31) out.minDays = o.minDays;
+  if (typeof o.on === 'boolean') out.on = o.on;
+  return Object.keys(out).length ? out : null;
+}
+/* v38: المفتاحين بيتكتبوا مع بعض. لو أي كتابة فشلت، الاتنين بيرجعوا زي ما كانوا — مفيش استرجاع نصه. */
+function restoreBoth(cand, evObj) {
+  const prevW = localStorage.getItem(LS), prevE = localStorage.getItem(LS_EVAL);
+  const back = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+  try {
+    localStorage.setItem(LS, JSON.stringify(cand));
+    if (evObj) localStorage.setItem(LS_EVAL, JSON.stringify(evObj));
+    if (!localStorage.getItem(LS)) throw new Error('write');
+    if (evObj && !localStorage.getItem(LS_EVAL)) throw new Error('write');
+    return true;
+  } catch (e) { back(LS, prevW); back(LS_EVAL, prevE); return false; }
+}
 async function importFile(file) {
   try {
-    let raw;
+    let raw, evIn = null, inCount = 0;
     if (/\.json$/i.test(file.name)) {
-      raw = JSON.parse(await file.text());
-      if (!raw || !Array.isArray(raw.workers)) throw new Error('الملف ده مش نسخة احتياطية صحيحة.');
-      raw.T = raw.T || { ok: 4, follow: 3, alert: 2 };
+      let parsed;
+      try { parsed = JSON.parse(await file.text()); }
+      catch (e) { throw new Error('الملف مش نسخة احتياطية سليمة (مش JSON). بياناتك زي ما هي.'); }
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed.workers) && parsed.roles && parsed.assign)
+        throw new Error('ده ملف التقييم لوحده. ارفعه من تاب التقييم ← الإعدادات ← استرجاع.');
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.workers))
+        throw new Error('الملف ده مش نسخة احتياطية صحيحة. بياناتك زي ما هي.');
+      evIn = evSanitize(parsed.ev);
+      delete parsed.ev; delete parsed.backupV;
+      inCount = parsed.workers.length;
+      raw = sanitize(parsed);
     } else {
       if (typeof XLSX === 'undefined') throw new Error('ملف xlsx.mini.min.js مش مرفوع على GitHub.');
-      raw = parseWorkbook(XLSX.read(await file.arrayBuffer(), { type: 'array' })); raw.fileName = file.name;
+      raw = sanitize(parseWorkbook(XLSX.read(await file.arrayBuffer(), { type: 'array' }))); raw.fileName = file.name;
+      inCount = raw.workers.length;
     }
-    raw.importedAt = now(); raw.builtin = false; RAW = raw; logAct('استيراد ملف ' + file.name);
+    if (!raw.workers.length) throw new Error('الملف مفيهوش عمال بأسماء، فمش هيمسح اللي عندك.');
+    const dropped = Math.max(0, inCount - raw.workers.length);
+    raw.T = raw.T || { ok: 4, follow: 3, alert: 2 };
+    raw.importedAt = now(); raw.builtin = false;
+    enrich(raw);   /* فحص الشكل قبل أي كتابة: لو الملف ناقص بيرمي هنا وبياناتك بتفضل زي ما هي */
+    if (!restoreBoth(raw, evIn)) throw new Error('مساحة التخزين مش كافية، والملف مش اتطبق. بياناتك زي ما هي.');
+    RAW = raw; logAct('استيراد ملف ' + file.name);
     state.q = ''; state.sec = '';
-    commit(`تم التحديث: ${RAW.workers.length} عامل`); setTab('list');
+    rebuild(); renderAll(); setTab('list');
+    const extra = dropped ? ` (اتجاهل ${dropped} سجل من غير اسم)` : '';
+    if (evIn) { try { if (window.__EVAL_RENDER) window.__EVAL_RENDER(); } catch (e) {} toast('اترجعت النسخة: العمال والتقييم' + extra); }
+    else toast('اترجعت نسخة العمال. النسخة دي مفيهاش بيانات التقييم' + extra);
   } catch (e) { console.error(e); toast(e.message || 'مقدرتش أقرا الملف'); }
 }
 
@@ -1223,7 +1268,7 @@ document.addEventListener('click', e => {
   if (t.dataset.act === 'add') return openEditor(-1);
   if (t.dataset.act === 'check') return checkFiles();
   if (t.dataset.act === 'refreshapp') return window.hardRefresh && window.hardRefresh();
-  if (t.dataset.act === 'backup') { const b = new Blob([JSON.stringify(RAW)], { type: 'application/json' }); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = `نسخة ملفات العمال ${todayISO()}.json`; document.body.appendChild(l); l.click(); l.remove(); RAW.lastBackup = todayISO(); save(RAW); renderList(); return toast('اتحفظت النسخة الاحتياطية'); }
+  if (t.dataset.act === 'backup') { const ev0 = evalSnap(); const payload = Object.assign({}, RAW, { backupV: 2, ev: ev0 }); const b = new Blob([JSON.stringify(payload)], { type: 'application/json' }); const l = document.createElement('a'); l.href = URL.createObjectURL(b); l.download = `نسخة ملفات العمال ${todayISO()}.json`; document.body.appendChild(l); l.click(); l.remove(); RAW.lastBackup = todayISO(); save(RAW); renderList(); return toast(ev0 ? 'اتحفظت نسخة كل البيانات: العمال والتقييم' : 'اتحفظت النسخة الاحتياطية'); }
   if (t.dataset.act === 'newmonth') { ask({ title: 'بدء شهر جديد', text: 'اكتب اسم الشهر الجديد.', input: 'مثال: ديسمبر 2026', ok: 'التالي' }).then(m => { if (!m) return; ask({ title: 'تأكيد', text: 'الشهر الحالي هيتحفظ في "الشهور السابقة" والغياب والمخالفات والتقييمات هتتصفّر لكل العمال. الأفضل تحفظ نسخة احتياطية الأول.', ok: 'ابدأ الشهر الجديد', danger: true }).then(ok => { if (!ok) return; RAW.archive = (RAW.archive || []).concat([snapshotOf(RAW)]).slice(-24); logAct('بدء شهر ' + m + ' (اتحفظ شهر ' + RAW.month + ')'); RAW.month = m; RAW.workers.forEach(w => { w.abs = []; w.vio = []; w.hist = []; w.scores = Array(8).fill(null); }); commit('اتحفظ الشهر القديم وبدأ الشهر الجديد'); }); }); return; }
   if (t.dataset.act === 'clear') { ask({ title: 'الرجوع للبيانات الأصلية', text: 'تعديلاتك على الموبايل هتتمسح وترجع البيانات المدمجة. احفظ نسخة احتياطية الأول لو محتاجها.', ok: 'رجوع للأصل', danger: true }).then(ok => { if (ok) { localStorage.removeItem(LS); RAW = null; load(); renderAll(); toast('رجعت للبيانات الأصلية'); } }); return; }
 });
