@@ -747,3 +747,15 @@ body.wpage-open{overflow:hidden}
 @keyframes wpIn{from{opacity:.35;transform:translateY(26px)}to{opacity:1;transform:none}}
 .wpage:not(.hide){animation:wpIn .34s cubic-bezier(.2,.9,.25,1) both}
 @media(prefers-reduced-motion:reduce){.wpage:not(.hide){animation:none}}
+
+
+/* شاشة البداية الزجاجية (فقاعة WebGL) — v40 */
+#splash #spc{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;}
+#splash #spp{pointer-events:none;}
+#splash.gl{background:#F4ECE0;touch-action:none;user-select:none;-webkit-user-select:none;}
+#splash.gl #spc{display:block;}
+#splash.gl .sp-top,#splash.gl .sp-art,#splash.gl #go{display:none;}
+#spskip{display:none;position:absolute;top:calc(14px + env(safe-area-inset-top));left:14px;z-index:3;min-height:44px;padding:0 18px;border-radius:99px;background:rgba(42,19,5,.08);color:#5B4129;font-size:14px;font-weight:700;}
+#splash.gl #spskip{display:block;}
+#sphint{display:none;position:absolute;left:0;right:0;bottom:calc(4.2% + env(safe-area-inset-bottom));text-align:center;color:#8B7355;font-size:15px;font-weight:700;pointer-events:none;z-index:2;}
+#splash.gl #sphint{display:block;}
