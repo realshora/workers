@@ -1,5 +1,5 @@
 // التطبيق بيجيب آخر نسخة من النت الأول، ولو مفيش نت بيشتغل من النسخة المحفوظة
-const CACHE = 'twh-workers-v40';
+const CACHE = 'twh-workers-v41';
 const FILES = ['./','./index.html','./style.css','./app.js','./splash.js','./eval.js','./data.js','./manifest.json','./icon-192-v37.png','./icon-512-v37.png','./icon-maskable-512-v37.png','./apple-touch-icon-v37.png','./art.svg','./art-navy.svg','./logo-emblem.png',
   './xlsx.mini.min.js','./html-to-image.js',
   './tajawal-arabic-500-normal.woff2','./tajawal-arabic-700-normal.woff2','./tajawal-arabic-800-normal.woff2',

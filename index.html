@@ -23,7 +23,7 @@
 window.hardRefresh=async function(){try{var rs=await navigator.serviceWorker.getRegistrations();await Promise.all(rs.map(function(r){return r.unregister()}));var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k)}));}catch(e){}location.reload();};
 </script>
 <button id="fixbtn" class="hide" onclick="hardRefresh()">التطبيق مش بيفتح؟ دوس هنا للتحديث</button>
-<div id="splash"><canvas id="spc"></canvas><button id="spskip" aria-label="تخطي">تخطي</button><div id="sphint">اسحب لفوق للدخول</div><div class="sp-top"><img src="logo-emblem.png" alt="التوحيد إيجيبت"><small>مرحباً بك في</small><h1>عمال التجهيز</h1><p>كل حاجة عن القسم في مكان واحد: مين حاضر، مين غايب، المخالفات، وتقييم كل عامل بالمعايير السبعة.</p></div><div class="sp-art"></div><button id="go" aria-label="ابدأ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6M6 19l6-6 6 6"/></svg>ابدأ</button></div>
+<div id="splash"><canvas id="spc"></canvas><button id="spskip" aria-label="تخطي">تخطي</button><div id="sphint">اسحب لفوق للدخول</div><div class="sp-top"><img src="logo-emblem.png" alt="التوحيد إيجيبت"><small>مرحباً بك في</small><h1>عمال التجهيز</h1></div><div class="sp-art"></div><button id="go" aria-label="ابدأ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6M6 19l6-6 6 6"/></svg>ابدأ</button></div>
 <header class="top"><div class="logo"><img src="logo-emblem.png" alt=""></div><div><h1 id="title">عمال التجهيز</h1><small id="month"></small></div><button class="gear" data-tab="data" aria-label="الإعدادات"><span>إعدادات</span></button><button class="tt" id="tt" aria-label="تبديل الوضع الليلي" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg></button></header>
 <main class="wrap">
   <section id="v-list"></section>
@@ -61,8 +61,8 @@ setTimeout(function(){if(!window.__booted){var f=document.getElementById('fixbtn
 <script src="xlsx.mini.min.js?v=37"></script>
 <script src="html-to-image.js?v=37"></script>
 <script src="data.js?v=37"></script>
-<script src="splash.js?v=40"></script>
-<script src="app.js?v=39"></script>
+<script src="splash.js?v=41"></script>
+<script src="app.js?v=41"></script>
 <script src="eval.js?v=39"></script>
 </body>
 </html>
