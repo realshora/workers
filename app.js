@@ -2,7 +2,7 @@
 'use strict';
 const DUMMY = document.createElement('div');
 const $ = s => document.querySelector(s) || DUMMY;
-const VER = '41';
+const VER = '42';
 const APP_FILES = ['index.html','style.css','app.js','data.js','manifest.json','sw.js','art.svg','art-navy.svg','logo-emblem.png','icon-192.png','icon-512.png','icon-maskable-512.png','apple-touch-icon.png','xlsx.mini.min.js','html-to-image.js','tajawal-arabic-500-normal.woff2','tajawal-arabic-700-normal.woff2','tajawal-arabic-800-normal.woff2','tajawal-latin-500-normal.woff2','tajawal-latin-700-normal.woff2','tajawal-latin-800-normal.woff2'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS = 'twh_workers_v1';
@@ -200,7 +200,7 @@ function sheetFrameRaw(o) {
       <div class="sd-score"><b>${o.score}</b><span>${o.unit}</span></div><span class="sd-pill">${o.pill}</span>${o.sub || ''}</div>
       ${(o.ranks || []).map(r => `<div class="rk2"><b>${r.v}${r.s ? `<small>${r.s}</small>` : ''}</b><span>${r.l}</span></div>`).join('')}
       <div class="sd-tiles">${o.tiles.map(t => `<div><b>${t[0]}</b><span>${t[1]}</span></div>`).join('')}</div><i class="sd-line"></i></aside>
-    <main class="rs-main"><i class="rs-bar"></i><div class="rs-top"><span>قسم التجهيز</span><b>${esc(D.month)}</b></div><div class="rs-title">${o.title}</div>
+    <main class="rs-main"><i class="rs-bar"></i><div class="rs-top"><span>قسم التجهيز</span><b>${esc(o.month || D.month)}</b></div><div class="rs-title">${o.title}</div>
       <div class="rs-who"><div><h1 class="rs-name${nm.length > 17 ? ' sm' : ''}">${esc(nm)}</h1><div class="rs-tags">${(o.tags || []).filter(Boolean).map(t => `<span>${esc(t)}</span>`).join('')}</div></div>${o.photo ? `<img class="rs-ph" src="${o.photo}" alt="">` : ''}</div>
       ${o.alert ? `<div class="rs-al">${o.alert}</div>` : ''}
       ${o.body}
@@ -1018,15 +1018,24 @@ function attReportCard(iso) {
 }
 function absReportCard(iso) {
   const s = isoToSerial(iso), total = D.workers.length, isToday = iso === todayISO();
-  const st = D.workers.map(w => { const ab = w.abs.filter(x => x.s <= s), c = t => ab.filter(x => x.t === t).length; return { w, a: c('غياب'), p: c('إذن'), l: c('إجازة'), day: dayStatus(w, s) }; });
+  const _p = ymd(s), _from = Math.round(Date.UTC(_p.y, _p.m - 1, 1) / 864e5) + 25569;
+  const inMonth = x => x && Number.isFinite(x.s) && x.s >= _from && x.s <= s;
+  const archAbs = new Map();
+  (RAW.archive || []).forEach(d => (d.workers || []).forEach(w => { if (!archAbs.has(w.name)) archAbs.set(w.name, []); archAbs.get(w.name).push(...(w.abs || [])); }));
+  const st = D.workers.map(w => {
+    const seen = new Set(), ab = [];
+    (w.abs || []).concat(archAbs.get(w.name) || []).forEach(a => { if (!inMonth(a)) return; const k = [a.s, a.t, a.r || '', a.x || '', a.k || ''].join('|'); if (seen.has(k)) return; seen.add(k); ab.push(a); });
+    const d = t => new Set(ab.filter(x => x.t === t).map(x => Math.floor(x.s))).size;
+    return { w, a: d('غياب'), p: ab.filter(x => x.t === 'إذن').length, l: d('إجازة'), rec: ab.find(x => x.s === s) || {} };
+  });
   const by = (x, y) => x.w.name.localeCompare(y.w.name, 'ar');
-  const today = st.filter(x => x.day === 'غياب').sort((x, y) => y.a - x.a || by(x, y));
-  const permT = st.filter(x => x.day === 'إذن').length, leaveT = st.filter(x => x.day === 'إجازة').length;
+  const today = st.filter(x => x.rec.t === 'غياب').sort((x, y) => y.a - x.a || by(x, y));
+  const permT = st.filter(x => x.rec.t === 'إذن').length, leaveT = st.filter(x => x.rec.t === 'إجازة').length;
   const present = total - today.length - permT - leaveT, pct = total ? Math.round(today.length / total * 100) : 0;
   const month = st.filter(x => x.a > 0).sort((x, y) => y.a - x.a || y.p - x.p || by(x, y));
   const sumDays = st.reduce((p, x) => p + x.a, 0);
   const hot = n => ({ h: n, c: n >= 3 ? 'n hot' : 'n' }), short = f => f.replace('غياب ', '').replace(' واحد', '');
-  const todayRows = today.map(x => tr([{ h: esc(x.w.name), c: 'nm' }, esc(x.w.section), { h: esc((x.w.abs.find(y => y.s === s) || {}).r || '—'), c: 'mut' }, hot(x.a)]));
+  const todayRows = today.map(x => tr([{ h: esc(x.w.name), c: 'nm' }, esc(x.w.section), { h: esc((x.rec || {}).r || '—'), c: 'mut' }, hot(x.a)]));
   let monthHtml;
   if (month.length > 12) {
     const half = Math.ceil(month.length / 2), cols = [['#', '14%', 'n'], ['العامل'], ['غياب', '22%', 'n']];
@@ -1041,7 +1050,7 @@ function absReportCard(iso) {
   return sheetFrame({ tone: pct >= 15 ? 'bad' : today.length ? 'warn' : 'ok', score: today.length, unit: 'غايب من ' + total, pill: today.length ? `نسبة الغياب <bdi dir="ltr">${pct}%</bdi>` : 'مفيش غياب',
     ranks: [{ v: sumDays, l: 'إجمالي أيام الغياب' }, { v: month.length, s: total + ' /', l: 'عمال لهم غياب' }],
     tiles: [[today.length, 'غياب'], [permT, 'إذن'], [leaveT, 'إجازة'], [present, 'حاضر']],
-    title: 'تقرير الغياب', name: fmtDate(s), tags: ['الإجمالي حتى هذا اليوم', total + ' عامل'], body });
+    title: 'تقرير الغياب', name: fmtDate(s), tags: ['من أول الشهر لحد اليوم', total + ' عامل'], month: monthLabelOf(monthKeyOf(s)), body });
 }
 function vioReportCard(iso) {
   const s = isoToSerial(iso), list = [];
